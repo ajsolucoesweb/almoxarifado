@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Almoxarifado Municipal - Prefeitura da Água Preta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] } } } };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style type="text/tailwindcss">
+    @layer components {
+      .campo { @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15; }
+      .campo-ro { @apply w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-600; }
+      .rotulo { @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
+      .card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm; }
+      .card-cab { @apply flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4; }
+      .card-tit { @apply flex items-center gap-2 text-sm font-bold text-slate-900; }
+      .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60; }
+      .btn-sm { @apply px-3 py-2 text-xs; }
+      .btn-pri { @apply bg-emerald-600 text-white shadow-lg shadow-emerald-600/20 hover:bg-emerald-700; }
+      .btn-sec { @apply border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50; }
+      .btn-dark { @apply bg-slate-900 text-white hover:bg-slate-800; }
+      .btn-amb { @apply bg-amber-500 text-white shadow-lg shadow-amber-500/20 hover:bg-amber-600; }
+      .btn-red { @apply bg-red-600 text-white hover:bg-red-700; }
+      .tabela { @apply w-full text-left text-sm; }
+      .tabela thead th { @apply whitespace-nowrap border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
+      .tabela tbody td { @apply border-b border-slate-100 px-4 py-3 align-middle text-slate-700; }
+      .tabela tbody tr:hover td { @apply bg-emerald-50/50; }
+      .nav-item { @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-white transition hover:bg-white/10 hover:pl-4; }
+      .nav-item svg { @apply text-slate-300; }
+      .nav-item:hover svg { @apply text-emerald-300; }
+      .nav-item.ativo { @apply bg-gradient-to-r from-emerald-500/25 to-emerald-500/5 font-semibold text-white ring-1 ring-inset ring-emerald-400/40 shadow-lg shadow-emerald-900/40; }
+      .nav-item.ativo svg { @apply text-emerald-300; }
+      .nav-grupo { @apply mt-3 flex items-center gap-2 px-3 pb-2 pt-4 text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-400; }
+      .nav-grupo::after { content: ''; @apply h-px flex-1 bg-gradient-to-r from-emerald-400/40 to-transparent; }
+      .chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold; }
+      .cod { @apply font-mono text-xs font-semibold text-emerald-700; }
+      .vazio { @apply px-4 py-10 text-center text-sm text-slate-400; }
+      .btn-scan { @apply flex w-full items-center gap-4 rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-4 text-white shadow-xl shadow-emerald-600/25 transition active:scale-[.98] sm:p-5; }
+      .acao-rapida { @apply flex flex-col items-start gap-3 rounded-3xl p-4 text-left text-white shadow-xl transition active:scale-[.98] sm:flex-row sm:items-center sm:p-5; }
+      .barra-mobile { @apply fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,.08)] backdrop-blur lg:hidden; }
+      .stepper-btn { @apply flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-3xl font-black transition active:scale-95; }
+    }
+  </style>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .bg-grade { background-image: linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px); background-size: 32px 32px; }
+    .bg-grade-escura { background-image: linear-gradient(rgba(52,211,153,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,.07) 1px, transparent 1px); background-size: 40px 40px; }
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+    #sidebar ::-webkit-scrollbar-thumb { background: #334155; background-clip: content-box; }
+    .swal2-popup { font-family: 'Inter', sans-serif !important; border-radius: 1.25rem !important; }
+    .swal2-styled { border-radius: .75rem !important; font-weight: 600 !important; }
+    .pulsar { animation: pulsar 2s infinite; }
+    @keyframes pulsar { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+
+    /* ================== LEITOR / CELULAR ================== */
+    #lmVideoWrap { position: relative; overflow: hidden; background: #000; aspect-ratio: 3 / 4; max-height: 58vh; width: 100%; }
+    @media (min-width: 640px) { #lmVideoWrap { aspect-ratio: 4 / 3; } }
+    #lmVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .lm-mira { position: relative; width: 88%; height: 34%; border-radius: 18px; border: 3px solid rgba(52, 211, 153, .95); box-shadow: 0 0 0 9999px rgba(2, 6, 23, .5); transition: border-color .15s, background .15s; }
+    .lm-mira.lm-ok { border-color: #22c55e; background: rgba(34, 197, 94, .25); }
+    .lm-laser { position: absolute; left: 5%; right: 5%; height: 2px; top: 50%; background: #ef4444; box-shadow: 0 0 10px 1px #ef4444; animation: laser 1.8s ease-in-out infinite; }
+    .lm-mira.lm-ok .lm-laser { display: none; }
+    @keyframes laser { 0%, 100% { top: 18%; } 50% { top: 82%; } }
+    .lm-topo { padding-top: max(.75rem, env(safe-area-inset-top)) !important; }
+    .lm-rodape, .barra-mobile { padding-bottom: max(.75rem, env(safe-area-inset-bottom)) !important; }
+    @media (max-width: 639px) {
+      #lmCaixa { height: 100vh; height: 100dvh; }
+      .campo, .campo-ro { font-size: 16px !important; } /* evita zoom automático no iPhone */
+    }
+
+    /* ================== IMPRESSÃO / PDF ================== */
+    #areaImpressao { display: none; }
+    @page { size: A4; margin: 0; }
+    @media print {
+      html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; height: auto !important; min-height: 0 !important; }
+      body > *:not(#areaImpressao) { display: none !important; }
+      #areaImpressao { display: block !important; }
+    }
+    #areaImpressao { padding: 13mm 14mm 12mm; font-family: 'Inter', Arial, sans-serif; color: #0f172a; font-size: 10.5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .p-cab { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 3px solid #059669; }
+    .p-cab img { height: 62px; width: auto; }
+    .p-org { flex: 1; }
+    .p-org h1 { font-size: 15px; font-weight: 800; text-transform: uppercase; margin: 0; letter-spacing: .02em; }
+    .p-org p { margin: 2px 0 0; font-size: 10px; color: #475569; }
+    .p-doc { text-align: right; font-size: 9.5px; color: #475569; }
+    .p-doc b { display: block; font-size: 12px; color: #0f172a; }
+    .p-titulo { margin: 14px 0 8px; padding: 8px 12px; background: #0f172a; color: #fff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; border-radius: 4px; }
+    .p-info { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; margin: 8px 0 12px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; }
+    .p-info b { color: #334155; }
+    .p-sec { margin: 12px 0 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #065f46; }
+    .p-tab { width: 100%; border-collapse: collapse; margin: 4px 0 12px; }
+    .p-tab thead { display: table-header-group; }
+    .p-tab th { background: #e2e8f0; color: #0f172a; padding: 6px 7px; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1.5px solid #0f172a; }
+    .p-tab td { padding: 5px 7px; border-bottom: 1px solid #cbd5e1; vertical-align: top; }
+    .p-tab tr:nth-child(even) td { background: #f8fafc; }
+    .p-tab tr { page-break-inside: avoid; }
+    .p-tab tfoot td { font-weight: 700; border-top: 1.5px solid #0f172a; background: #f1f5f9; }
+    .p-sub { font-size: 8.5px; color: #64748b; text-transform: uppercase; }
+    .p-obs { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid #059669; background: #f8fafc; }
+    .p-assin { display: flex; justify-content: space-around; gap: 30px; margin-top: 48px; page-break-inside: avoid; }
+    .p-assin div { flex: 1; max-width: 240px; text-align: center; border-top: 1px solid #0f172a; padding-top: 5px; font-size: 10px; font-weight: 600; }
+    .p-rodape { margin-top: 18px; padding-top: 6px; border-top: 1px solid #cbd5e1; font-size: 8.5px; color: #64748b; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- ÁREA DE IMPRESSÃO (preenchida dinamicamente) -->
+  <div id="areaImpressao"></div>
+
+  <!-- ===================== LOGIN ===================== -->
+  <div id="telaLogin" class="fixed inset-0 z-50 grid bg-slate-950 lg:grid-cols-2">
+    <div class="bg-grade-escura relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex">
+      <div class="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+      <div class="relative flex items-center gap-3">
+        <span class="logo-wrap flex h-14 items-center rounded-2xl bg-white p-2">
+          <img class="logo-org hidden h-10 w-auto" alt="Prefeitura Municipal da Água Preta">
+          <span class="logo-fb flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white"><i data-lucide="landmark" class="h-5 w-5"></i></span>
+        </span>
+        <div>
+          <p class="text-sm font-semibold">Prefeitura Municipal da Água Preta</p>
+          <p class="text-xs text-slate-400">Secretaria de Administração</p>
+        </div>
+      </div>
+      <div class="relative max-w-lg">
+        <span class="chip bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-400/30"><span class="pulsar h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Sistema online</span>
+        <h1 class="mt-5 text-4xl font-extrabold leading-tight tracking-tight">Gestão inteligente do <span class="bg-gradient-to-r from-emerald-300 to-cyan-300 bg-clip-text text-transparent">almoxarifado municipal</span></h1>
+        <p class="mt-4 text-slate-400">Entradas por nota fiscal, requisições das secretarias, alertas de reposição e pedidos de compra em um só lugar.</p>
+        <div class="mt-8 grid grid-cols-2 gap-3 text-sm">
+          <div class="rounded-xl border border-white/10 bg-white/5 p-4"><i data-lucide="file-plus-2" class="mb-2 h-5 w-5 text-emerald-300"></i>Entradas por NF</div>
+          <div class="rounded-xl border border-white/10 bg-white/5 p-4"><i data-lucide="send" class="mb-2 h-5 w-5 text-emerald-300"></i>Requisições</div>
+          <div class="rounded-xl border border-white/10 bg-white/5 p-4"><i data-lucide="activity" class="mb-2 h-5 w-5 text-emerald-300"></i>Alertas de estoque</div>
+          <div class="rounded-xl border border-white/10 bg-white/5 p-4"><i data-lucide="file-down" class="mb-2 h-5 w-5 text-emerald-300"></i>Relatórios em PDF</div>
+        </div>
+      </div>
+      <p class="relative text-xs text-slate-500">Desenvolvido por AJ Soluções Web</p>
+    </div>
+
+    <div class="flex items-center justify-center bg-white p-6">
+      <div class="w-full max-w-sm">
+        <div class="mb-8 text-center">
+          <span class="logo-wrap mx-auto mb-4 flex h-24 items-center justify-center">
+            <img class="logo-org hidden h-24 w-auto" alt="Prefeitura Municipal da Água Preta">
+            <span class="logo-fb flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg shadow-emerald-600/30"><i data-lucide="warehouse" class="h-8 w-8"></i></span>
+          </span>
+          <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">Almoxarifado Municipal</h2>
+          <p class="mt-1 text-sm text-slate-500">Acesse com suas credenciais</p>
+        </div>
+        <form id="formLogin" onsubmit="realizarLogin(event)" class="space-y-4">
+          <div>
+            <label class="rotulo">Usuário</label>
+            <div class="relative">
+              <i data-lucide="user" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+              <input id="userInput" required autocomplete="username" class="campo pl-10" placeholder="Digite seu usuário">
+            </div>
+          </div>
+          <div>
+            <label class="rotulo">Senha</label>
+            <div class="relative">
+              <i data-lucide="lock" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+              <input id="passInput" type="password" required autocomplete="current-password" class="campo pl-10 pr-10" placeholder="••••••••">
+              <button type="button" onclick="mostrarSenha()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i data-lucide="eye" class="h-4 w-4"></i></button>
+            </div>
+          </div>
+          <button id="btnLogin" type="submit" class="btn btn-pri w-full py-3">
+            <span>Entrar no sistema</span><i data-lucide="arrow-right" class="h-4 w-4"></i>
+          </button>
+        </form>
+        <p class="mt-8 text-center text-xs text-slate-400">Prefeitura Municipal da Água Preta · PE</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SESSÃO ENCERRADA ===================== -->
+  <div id="telaEncerrada" class="bg-grade-escura fixed inset-0 z-50 hidden items-center justify-center bg-slate-950 p-6 text-center text-white">
+    <div class="max-w-sm">
+      <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 ring-1 ring-emerald-400/30"><i data-lucide="shield-check" class="h-8 w-8 text-emerald-300"></i></div>
+      <h2 class="text-2xl font-bold">Sessão encerrada</h2>
+      <p class="mt-2 text-sm text-slate-400">Você saiu do sistema com segurança. Se a aba não fechou sozinha, você já pode fechá-la.</p>
+      <button onclick="voltarAoLogin()" class="btn btn-pri mt-6">Entrar novamente</button>
+    </div>
+  </div>
+
+  <!-- ===================== APLICATIVO ===================== -->
+  <div id="app" class="hidden">
+    <!-- MENU LATERAL -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-white/5 bg-slate-950 text-slate-300 transition-transform duration-300 lg:translate-x-0">
+      <div class="flex items-center gap-3 border-b border-white/5 px-5 py-5">
+        <span class="logo-wrap flex h-11 shrink-0 items-center rounded-xl bg-white p-1.5">
+          <img class="logo-org hidden h-8 w-auto" alt="Prefeitura">
+          <span class="logo-fb flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white"><i data-lucide="warehouse" class="h-4 w-4"></i></span>
+        </span>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-bold text-white">Almoxarifado</p>
+          <p class="truncate text-[11px] text-slate-500">Prefeitura da Água Preta</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 pb-4">
+        <p class="nav-grupo">Visão geral</p>
+        <button class="nav-item" data-nav="painel" onclick="irPara('painel')"><i data-lucide="layout-dashboard" class="h-4 w-4"></i> Painel</button>
+        <p class="nav-grupo">Movimentação</p>
+        <button class="nav-item" data-nav="entrada" onclick="irPara('entrada')"><i data-lucide="file-plus-2" class="h-4 w-4"></i> Nova entrada (NF)</button>
+        <button class="nav-item" data-nav="saida" onclick="irPara('saida')"><i data-lucide="file-minus-2" class="h-4 w-4"></i> Nova saída</button>
+        <p class="nav-grupo">Consultas</p>
+        <button class="nav-item" data-nav="consultaSaidas" onclick="irPara('consultaSaidas')"><i data-lucide="search" class="h-4 w-4"></i> Saídas</button>
+        <button class="nav-item" data-nav="consultaEntradas" onclick="irPara('consultaEntradas')"><i data-lucide="receipt" class="h-4 w-4"></i> Entradas</button>
+        <button class="nav-item" data-nav="estoque" onclick="irPara('estoque')"><i data-lucide="bar-chart-3" class="h-4 w-4"></i> Estoque atual</button>
+        <p class="nav-grupo">Compras</p>
+        <button class="nav-item" data-nav="compras" onclick="irPara('compras')"><i data-lucide="shopping-cart" class="h-4 w-4"></i> Relação de compras</button>
+        <button class="nav-item" data-nav="historicoCompras" onclick="irPara('historicoCompras')"><i data-lucide="history" class="h-4 w-4"></i> Pedidos de compra</button>
+        <p class="nav-grupo">Cadastros</p>
+        <button class="nav-item" data-nav="produtos" onclick="irPara('produtos')"><i data-lucide="boxes" class="h-4 w-4"></i> Produtos</button>
+        <button class="nav-item" data-nav="secretarias" onclick="irPara('secretarias')"><i data-lucide="building-2" class="h-4 w-4"></i> Secretarias</button>
+        <p class="nav-grupo">Sistema</p>
+        <button class="nav-item" data-nav="config" onclick="irPara('config')"><i data-lucide="settings" class="h-4 w-4"></i> Configurações</button>
+      </nav>
+
+      <div class="border-t border-white/5 p-4">
+        <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 text-sm font-bold text-white">GA</span>
+          <div class="min-w-0">
+            <p id="nomeUsuario" class="truncate text-sm font-semibold text-white">Gestor</p>
+            <p class="flex items-center gap-1.5 text-[11px] text-slate-500"><span class="pulsar h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Conectado</p>
+          </div>
+        </div>
+        <button onclick="sairDoSistema()" class="btn w-full border border-red-500/20 bg-red-500/10 text-red-300 hover:bg-red-500/20"><i data-lucide="power" class="h-4 w-4"></i> Sair do sistema</button>
+      </div>
+    </aside>
+    <div id="overlayMenu" class="fixed inset-0 z-30 hidden bg-slate-950/60 backdrop-blur-sm lg:hidden" onclick="fecharMenuMobile()"></div>
+
+    <div class="bg-grade flex min-h-screen flex-col lg:pl-72">
+      <!-- BARRA SUPERIOR -->
+      <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200/80 bg-white/80 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8">
+        <button onclick="abrirMenuMobile()" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><i data-lucide="menu" class="h-5 w-5"></i></button>
+        <div class="min-w-0 flex-1">
+          <h1 id="tituloPagina" class="truncate text-lg font-bold tracking-tight text-slate-900">Painel</h1>
+          <p id="subtituloPagina" class="truncate text-xs text-slate-500">Visão geral do almoxarifado</p>
+        </div>
+        <div class="hidden items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 md:flex">
+          <i data-lucide="calendar-days" class="h-3.5 w-3.5"></i><span id="relogio"></span>
+        </div>
+        <button onclick="carregarSistema(true)" title="Atualizar dados" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          <span id="statusSync" class="h-2 w-2 rounded-full bg-emerald-500"></span><i id="iconeSync" data-lucide="refresh-cw" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Atualizar</span>
+        </button>
+        <button onclick="alternarTelaCheia()" title="Tela cheia" class="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50"><i data-lucide="maximize" class="h-4 w-4"></i></button>
+        <button onclick="sairDoSistema()" title="Sair" class="rounded-xl border border-red-200 bg-red-50 p-2 text-red-600 hover:bg-red-100"><i data-lucide="power" class="h-4 w-4"></i></button>
+      </header>
+
+      <main class="mx-auto w-full max-w-[1400px] flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
+
+        <!-- ===================== PAINEL ===================== -->
+        <section data-pagina="painel" class="space-y-6">
+          <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <button type="button" onclick="irPara('entrada'); abrirLeitor('entrada')" class="acao-rapida bg-gradient-to-br from-emerald-500 to-emerald-700 shadow-emerald-600/25">
+              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15"><i data-lucide="scan-barcode" class="h-7 w-7"></i></span>
+              <span><span class="block text-base font-extrabold sm:text-lg">Entrada</span><span class="block text-xs text-white/80">Ler código de barras</span></span>
+            </button>
+            <button type="button" onclick="irPara('saida'); abrirLeitor('saida')" class="acao-rapida bg-gradient-to-br from-cyan-600 to-blue-700 shadow-cyan-600/25">
+              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15"><i data-lucide="scan-barcode" class="h-7 w-7"></i></span>
+              <span><span class="block text-base font-extrabold sm:text-lg">Saída / baixa</span><span class="block text-xs text-white/80">Ler código de barras</span></span>
+            </button>
+          </div>
+          <div id="kpis" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+          <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div class="card xl:col-span-2">
+              <div class="card-cab"><h3 class="card-tit"><i data-lucide="triangle-alert" class="h-4 w-4 text-red-500"></i> Produtos que precisam de reposição</h3>
+                <button onclick="irPara('compras')" class="btn btn-sec btn-sm">Relação de compras <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></button></div>
+              <div id="painelAlertas" class="divide-y divide-slate-100"></div>
+            </div>
+            <div class="card">
+              <div class="card-cab"><h3 class="card-tit"><i data-lucide="building-2" class="h-4 w-4 text-emerald-600"></i> Requisições por secretaria (mês)</h3></div>
+              <div id="painelSecretarias" class="space-y-3 p-5"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="activity" class="h-4 w-4 text-emerald-600"></i> Últimas movimentações</h3>
+              <div class="flex gap-2"><button onclick="irPara('entrada')" class="btn btn-sec btn-sm"><i data-lucide="plus" class="h-3.5 w-3.5"></i> Entrada</button><button onclick="irPara('saida')" class="btn btn-pri btn-sm"><i data-lucide="plus" class="h-3.5 w-3.5"></i> Saída</button></div></div>
+            <div class="overflow-x-auto"><table class="tabela"><thead><tr><th>Tipo</th><th>Data</th><th>Produto</th><th>Qtd</th><th>Origem / Destino</th></tr></thead><tbody id="painelMovs"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- ===================== NOVA ENTRADA ===================== -->
+        <section data-pagina="entrada" class="hidden flex-col gap-5 pb-28 lg:pb-0 [&:not(.hidden)]:flex">
+          <button type="button" onclick="abrirLeitor('entrada')" class="btn-scan">
+            <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15"><i data-lucide="scan-barcode" class="h-8 w-8"></i></span>
+            <span class="min-w-0 flex-1 text-left"><span class="block text-lg font-extrabold leading-tight">Ler código de barras</span><span class="block text-xs font-medium text-white/80">Aponte a câmera do celular para cada produto da nota</span></span>
+            <i data-lucide="chevron-right" class="h-6 w-6 shrink-0 opacity-70"></i>
+          </button>
+
+          <div class="card order-1 lg:order-none">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="receipt" class="h-4 w-4 text-emerald-600"></i> Dados da nota fiscal</h3>
+              <span class="hidden text-xs text-slate-500 sm:inline">Todos os itens abaixo serão lançados nesta NF</span></div>
+            <div class="grid grid-cols-1 gap-4 p-5 md:grid-cols-6">
+              <div class="md:col-span-2"><label class="rotulo">Nota fiscal *</label><input id="entNF" class="campo" placeholder="Nº da NF" autocomplete="off"></div>
+              <div class="md:col-span-4"><label class="rotulo">Fornecedor *</label><input id="entFornecedor" list="listaFornecedores" class="campo" placeholder="Nome do fornecedor" autocomplete="off"><datalist id="listaFornecedores"></datalist></div>
+            </div>
+          </div>
+
+          <div class="card order-3 lg:order-none">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="keyboard" class="h-4 w-4 text-slate-500"></i> Adicionar produto pela pesquisa</h3>
+              <span class="text-xs text-slate-500">Nome, código interno ou código de barras (leitor USB também funciona)</span></div>
+            <form id="formEntrada" onsubmit="adicionarItemEntrada(event)" class="grid grid-cols-1 gap-4 p-5 md:grid-cols-6">
+              <div class="busca-wrap relative md:col-span-6">
+                <label class="rotulo">Produto *</label>
+                <div class="flex gap-2">
+                  <div class="relative flex-1"><i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                    <input id="entBusca" oninput="buscarProduto('entrada', this.value)" onfocus="buscarProduto('entrada', this.value)" onkeydown="teclaBusca(event, 'entrada')" autocomplete="off" class="campo pl-10" placeholder="Pesquisar produto..."></div>
+                  <button type="button" onclick="abrirLeitor('entrada')" title="Ler código de barras" class="btn btn-sec shrink-0 px-3"><i data-lucide="scan-barcode" class="h-5 w-5"></i></button>
+                </div>
+                <input type="hidden" id="entCodigo">
+                <div id="sugEntrada" class="sugestoes absolute left-0 right-0 z-30 mt-1 hidden max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl"></div>
+              </div>
+              <div class="md:col-span-2"><label class="rotulo">Unidade</label><input id="entUnidade" readonly class="campo-ro" placeholder="—"></div>
+              <div class="md:col-span-2"><label class="rotulo">Categoria</label><input id="entCategoria" readonly class="campo-ro" placeholder="—"></div>
+              <div class="md:col-span-2"><label class="rotulo">Saldo atual</label><input id="entSaldo" readonly class="campo-ro" placeholder="—"></div>
+              <div class="md:col-span-2"><label class="rotulo">Quantidade *</label><input id="entQtd" type="number" inputmode="decimal" step="any" min="0" required oninput="calcularTotalEntrada()" class="campo" placeholder="0"></div>
+              <div class="md:col-span-2"><label class="rotulo">Valor unitário (R$)</label><input id="entValor" inputmode="numeric" oninput="mascaraMoeda(this); calcularTotalEntrada()" class="campo text-right font-mono" placeholder="0,00"></div>
+              <div class="md:col-span-2"><label class="rotulo">Valor total</label><input id="entTotal" readonly class="campo-ro text-right font-mono" value="R$ 0,00"></div>
+              <div class="md:col-span-2"><label class="rotulo">% de alerta *</label><input id="entAlerta" type="number" inputmode="numeric" step="1" min="1" max="100" required class="campo" placeholder="15">
+                <p class="mt-1 text-[11px] text-slate-400">Ao chegar nesse % do estoque da última compra, o item entra em "Repor estoque".</p></div>
+              <div class="flex flex-wrap items-end justify-end gap-2 md:col-span-4">
+                <button type="button" onclick="limparCamposEntrada()" class="btn btn-sec"><i data-lucide="eraser" class="h-4 w-4"></i> Limpar campos</button>
+                <button type="submit" class="btn btn-dark"><i data-lucide="plus" class="h-4 w-4"></i> Adicionar à nota</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="cardItensEntrada" class="card order-2 overflow-hidden lg:order-none">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="list-checks" class="h-4 w-4 text-emerald-600"></i> Itens desta nota <span class="contEnt chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">0</span></h3>
+              <p class="text-sm text-slate-500">Total: <b id="entTotalNota" class="text-slate-900">R$ 0,00</b></p></div>
+            <div id="listaItensEntrada"></div>
+            <div class="hidden flex-wrap justify-end gap-2 border-t border-slate-100 p-5 lg:flex">
+              <button type="button" onclick="limparTudoEntrada()" class="btn btn-sec"><i data-lucide="eraser" class="h-4 w-4"></i> Limpar tudo</button>
+              <button type="button" onclick="abrirLeitor('entrada')" class="btn btn-sec"><i data-lucide="scan-barcode" class="h-4 w-4"></i> Adicionar mais (código de barras)</button>
+              <button id="btnSalvarEntrada" type="button" onclick="salvarEntrada()" class="btn btn-pri"><i data-lucide="check" class="h-4 w-4"></i> Salvar entrada</button>
+            </div>
+          </div>
+
+          <div class="card order-4 lg:order-none">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="clock" class="h-4 w-4 text-slate-500"></i> Entradas recentes</h3>
+              <button onclick="irPara('consultaEntradas')" class="btn btn-sec btn-sm">Ver todas <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></button></div>
+            <div class="overflow-x-auto"><table class="tabela"><thead><tr><th>Data</th><th>Código</th><th>Produto</th><th>Qtd</th><th>NF</th><th>Fornecedor</th><th class="text-right">Total</th></tr></thead><tbody id="tbEntradasRecentes"></tbody></table></div>
+          </div>
+
+          <!-- Barra fixa no celular -->
+          <div class="barra-mobile">
+            <button type="button" onclick="abrirLeitor('entrada')" class="btn btn-sec h-14 flex-1 text-base"><i data-lucide="scan-barcode" class="h-5 w-5"></i> Adicionar</button>
+            <button id="btnSalvarEntradaMob" type="button" onclick="salvarEntrada()" class="btn btn-pri h-14 flex-[1.5] text-base"><i data-lucide="check" class="h-5 w-5"></i> <span>Salvar (<span class="contEnt">0</span>)</span></button>
+          </div>
+        </section>
+
+        <!-- ===================== NOVA SAÍDA ===================== -->
+        <section data-pagina="saida" class="hidden flex-col gap-5 pb-28 lg:pb-0 [&:not(.hidden)]:flex">
+          <button type="button" onclick="abrirLeitor('saida')" class="btn-scan from-cyan-600 to-blue-700 shadow-cyan-600/25">
+            <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15"><i data-lucide="scan-barcode" class="h-8 w-8"></i></span>
+            <span class="min-w-0 flex-1 text-left"><span class="block text-lg font-extrabold leading-tight">Dar baixa com código de barras</span><span class="block text-xs font-medium text-white/80">Leia cada produto entregue à secretaria</span></span>
+            <i data-lucide="chevron-right" class="h-6 w-6 shrink-0 opacity-70"></i>
+          </button>
+
+          <div class="card order-1 lg:order-none">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="clipboard-list" class="h-4 w-4 text-emerald-600"></i> Dados da requisição</h3></div>
+            <div class="grid grid-cols-1 gap-4 p-5 md:grid-cols-3">
+              <div><label class="rotulo">Secretaria / Setor *</label>
+                <div class="flex gap-2"><input id="saiSecretaria" list="listaSecretariasSaida" oninput="atualizarAvisoSaida()" class="campo" placeholder="Selecione ou digite" autocomplete="off">
+                  <button type="button" onclick="abrirModalSecretaria(s => { document.getElementById('saiSecretaria').value = s.secretaria; atualizarAvisoSaida(); })" title="Cadastrar secretaria" class="btn btn-sec shrink-0 px-3"><i data-lucide="plus" class="h-4 w-4"></i></button></div>
+                <datalist id="listaSecretariasSaida"></datalist></div>
+              <div><label class="rotulo">Nº requisição / documento *</label><input id="saiRequisicao" class="campo" placeholder="Ex.: OFÍCIO Nº 28/2026" autocomplete="off"></div>
+              <div><label class="rotulo">Solicitante *</label><input id="saiSolicitante" list="listaSolicitantes" class="campo" placeholder="Nome de quem retira" autocomplete="off"><datalist id="listaSolicitantes"></datalist></div>
+            </div>
+          </div>
+
+          <div class="card order-3 lg:order-none">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="keyboard" class="h-4 w-4 text-slate-500"></i> Adicionar produto pela pesquisa</h3></div>
+            <div class="p-5">
+              <div class="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+                <div class="busca-wrap relative md:col-span-6">
+                  <label class="rotulo">Produto</label>
+                  <div class="flex gap-2">
+                    <div class="relative flex-1"><i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                      <input id="saiBusca" oninput="buscarProduto('saida', this.value)" onfocus="buscarProduto('saida', this.value)" onkeydown="teclaBusca(event, 'saida')" autocomplete="off" class="campo pl-10" placeholder="Nome, código ou código de barras"></div>
+                    <button type="button" onclick="abrirLeitor('saida')" title="Ler código de barras" class="btn btn-sec shrink-0 px-3"><i data-lucide="scan-barcode" class="h-5 w-5"></i></button>
+                  </div>
+                  <input type="hidden" id="saiCodigo">
+                  <div id="sugSaida" class="sugestoes absolute left-0 right-0 z-30 mt-1 hidden max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl"></div>
+                </div>
+                <div class="md:col-span-2"><label class="rotulo">Saldo</label><input id="saiSaldo" readonly class="campo-ro" placeholder="—"></div>
+                <div class="md:col-span-2"><label class="rotulo">Quantidade</label><input id="saiQtd" type="number" inputmode="decimal" step="any" min="0" class="campo" placeholder="0" onkeydown="if(event.key==='Enter'){event.preventDefault();adicionarItemSaida();}"></div>
+                <div class="md:col-span-2"><button type="button" onclick="adicionarItemSaida()" class="btn btn-dark w-full"><i data-lucide="plus" class="h-4 w-4"></i> Adicionar</button></div>
+              </div>
+              <div id="avisoSaida" class="mt-3 hidden items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                <i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0"></i><div id="avisoSaidaTexto" class="space-y-0.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="cardItensSaida" class="card order-2 overflow-hidden lg:order-none">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="list-checks" class="h-4 w-4 text-emerald-600"></i> Itens da requisição <span class="contSai chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">0</span></h3></div>
+            <div id="listaItensSaida"></div>
+            <div class="border-t border-slate-100 p-5"><label class="rotulo">Observação</label><input id="saiObservacao" class="campo" placeholder="Opcional"></div>
+            <div class="hidden flex-wrap justify-end gap-2 border-t border-slate-100 p-5 lg:flex">
+              <button type="button" onclick="limparTudoSaida()" class="btn btn-sec"><i data-lucide="eraser" class="h-4 w-4"></i> Limpar</button>
+              <button type="button" onclick="abrirLeitor('saida')" class="btn btn-sec"><i data-lucide="scan-barcode" class="h-4 w-4"></i> Adicionar mais (código de barras)</button>
+              <button id="btnFinalizarSaida" type="button" onclick="finalizarSaida()" class="btn btn-pri"><i data-lucide="check-check" class="h-4 w-4"></i> Finalizar e gerar comprovante</button>
+            </div>
+          </div>
+
+          <!-- Barra fixa no celular -->
+          <div class="barra-mobile">
+            <button type="button" onclick="abrirLeitor('saida')" class="btn btn-sec h-14 flex-1 text-base"><i data-lucide="scan-barcode" class="h-5 w-5"></i> Adicionar</button>
+            <button id="btnFinalizarSaidaMob" type="button" onclick="finalizarSaida()" class="btn btn-pri h-14 flex-[1.5] text-base"><i data-lucide="check-check" class="h-5 w-5"></i> <span>Finalizar (<span class="contSai">0</span>)</span></button>
+          </div>
+        </section>
+
+        <!-- ===================== CONSULTA SAÍDAS ===================== -->
+        <section data-pagina="consultaSaidas" class="hidden space-y-6">
+          <div class="card">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="filter" class="h-4 w-4 text-emerald-600"></i> Filtros</h3>
+              <div class="flex gap-2"><button onclick="limparFiltros(['csSecretaria','csSolicitante','csProduto','csRequisicao','csDe','csAte'], renderConsultaSaidas)" class="btn btn-sec btn-sm"><i data-lucide="eraser" class="h-3.5 w-3.5"></i> Limpar</button>
+                <button onclick="imprimirConsultaSaidas()" class="btn btn-dark btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Imprimir / PDF</button></div></div>
+            <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-6">
+              <div class="lg:col-span-2"><label class="rotulo">Secretaria / Setor</label><input id="csSecretaria" list="listaSecretariasSaida" oninput="renderConsultaSaidas()" class="campo" placeholder="Todas"></div>
+              <div><label class="rotulo">Solicitante</label><input id="csSolicitante" list="listaSolicitantes" oninput="renderConsultaSaidas()" class="campo" placeholder="Todos"></div>
+              <div><label class="rotulo">Produto</label><input id="csProduto" oninput="renderConsultaSaidas()" class="campo" placeholder="Nome ou código"></div>
+              <div><label class="rotulo">De</label><input id="csDe" type="date" onchange="renderConsultaSaidas()" class="campo"></div>
+              <div><label class="rotulo">Até</label><input id="csAte" type="date" onchange="renderConsultaSaidas()" class="campo"></div>
+              <div class="lg:col-span-2"><label class="rotulo">Nº requisição</label><input id="csRequisicao" oninput="renderConsultaSaidas()" class="campo" placeholder="Opcional"></div>
+            </div>
+          </div>
+          <p id="csResumo" class="text-sm text-slate-500"></p>
+          <div id="csResultados" class="space-y-4"></div>
+        </section>
+
+        <!-- ===================== CONSULTA ENTRADAS ===================== -->
+        <section data-pagina="consultaEntradas" class="hidden space-y-6">
+          <div class="card">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="filter" class="h-4 w-4 text-emerald-600"></i> Filtros</h3>
+              <div class="flex gap-2"><button onclick="limparFiltros(['ceProduto','ceFornecedor','ceNF','ceDe','ceAte'], renderConsultaEntradas)" class="btn btn-sec btn-sm"><i data-lucide="eraser" class="h-3.5 w-3.5"></i> Limpar</button>
+                <button onclick="imprimirConsultaEntradas()" class="btn btn-dark btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Imprimir / PDF</button></div></div>
+            <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-5">
+              <div><label class="rotulo">Produto</label><input id="ceProduto" oninput="renderConsultaEntradas()" class="campo" placeholder="Nome ou código"></div>
+              <div><label class="rotulo">Fornecedor</label><input id="ceFornecedor" list="listaFornecedores" oninput="renderConsultaEntradas()" class="campo" placeholder="Todos"></div>
+              <div><label class="rotulo">Nota fiscal</label><input id="ceNF" oninput="renderConsultaEntradas()" class="campo" placeholder="Nº"></div>
+              <div><label class="rotulo">De</label><input id="ceDe" type="date" onchange="renderConsultaEntradas()" class="campo"></div>
+              <div><label class="rotulo">Até</label><input id="ceAte" type="date" onchange="renderConsultaEntradas()" class="campo"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-cab"><p id="ceResumo" class="text-sm text-slate-500"></p></div>
+            <div class="overflow-x-auto"><table class="tabela"><thead><tr><th>Data</th><th>Código</th><th>Produto</th><th class="text-right">Qtd</th><th>NF</th><th>Fornecedor</th><th class="text-right">V. unitário</th><th class="text-right">Total</th></tr></thead><tbody id="tbConsultaEntradas"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- ===================== ESTOQUE ===================== -->
+        <section data-pagina="estoque" class="hidden space-y-6">
+          <div class="card">
+            <div class="card-cab">
+              <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+                <input id="estBusca" oninput="renderEstoque()" class="campo" placeholder="Buscar produto ou código...">
+                <select id="estCategoria" onchange="renderEstoque()" class="campo"></select>
+                <select id="estSituacao" onchange="renderEstoque()" class="campo"><option value="">Todas as situações</option><option value="REPOR">Repor estoque</option><option value="OK">Estoque normal (OK)</option></select>
+              </div>
+              <button onclick="imprimirEstoque()" class="btn btn-dark btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Imprimir / PDF</button>
+            </div>
+            <p id="estResumo" class="px-5 pt-3 text-xs text-slate-500"></p>
+            <div class="overflow-x-auto"><table class="tabela"><thead><tr><th>Código</th><th>Produto</th><th>Unidade</th><th class="text-right">Entradas</th><th class="text-right">Saídas</th><th class="text-right">Saldo</th><th class="min-w-[160px]">Restante</th><th>Situação</th></tr></thead><tbody id="tbEstoque"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- ===================== RELAÇÃO DE COMPRAS ===================== -->
+        <section data-pagina="compras" class="hidden space-y-6">
+          <div class="card">
+            <div class="card-cab">
+              <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+                <div><label class="rotulo">Categoria</label><select id="comCategoria" onchange="renderCompras()" class="campo"></select></div>
+                <div><label class="rotulo">Saldo restante até (%)</label><input id="comLimite" type="number" min="0" max="100" step="0.1" oninput="renderCompras()" class="campo" placeholder="Vazio = % de alerta de cada produto"></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <p id="comResumo" class="text-xs text-slate-500"></p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="imprimirRelacaoCompras()" class="btn btn-sec btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Imprimir relação</button>
+                <button onclick="gerarPedidoCompras()" class="btn btn-pri btn-sm"><i data-lucide="file-check-2" class="h-3.5 w-3.5"></i> Gerar pedido de compras</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto"><table class="tabela"><thead><tr id="cabCompras"></tr></thead><tbody id="tbCompras"></tbody></table></div>
+            <p class="px-5 py-3 text-[11px] text-slate-400">O % compara o saldo atual com o estoque no momento da última entrada. Digite em "Qtd. a comprar" a quantidade de cada item que deseja pedir.</p>
+          </div>
+          <div class="card">
+            <div class="card-cab"><h3 class="card-tit"><i data-lucide="package-plus" class="h-4 w-4 text-amber-500"></i> Incluir produto não cadastrado no pedido</h3></div>
+            <div class="grid grid-cols-1 items-end gap-3 p-5 md:grid-cols-6">
+              <div class="md:col-span-3"><label class="rotulo">Produto</label><input id="avProduto" class="campo" placeholder="Nome do produto"></div>
+              <div><label class="rotulo">Unidade</label><input id="avUnidade" list="listaUnidades" class="campo" placeholder="UNIDADE"></div>
+              <div><label class="rotulo">Quantidade</label><input id="avQtd" type="number" min="1" step="1" class="campo" placeholder="0"></div>
+              <button onclick="adicionarAvulso()" class="btn btn-amb"><i data-lucide="plus" class="h-4 w-4"></i> Adicionar</button>
+            </div>
+            <ul id="listaAvulsos" class="space-y-2 px-5 pb-5 text-sm"></ul>
+          </div>
+        </section>
+
+        <!-- ===================== HISTÓRICO DE PEDIDOS DE COMPRA ===================== -->
+        <section data-pagina="historicoCompras" class="hidden space-y-6">
+          <div class="card">
+            <div class="card-cab">
+              <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-4">
+                <input id="hcNumero" oninput="renderHistoricoCompras()" class="campo" placeholder="Nº do pedido">
+                <input id="hcProduto" oninput="renderHistoricoCompras()" class="campo" placeholder="Produto">
+                <input id="hcDe" type="date" onchange="renderHistoricoCompras()" class="campo">
+                <input id="hcAte" type="date" onchange="renderHistoricoCompras()" class="campo">
+              </div>
+              <button onclick="imprimirHistoricoCompras()" class="btn btn-dark btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Imprimir / PDF</button>
+            </div>
+          </div>
+          <p id="hcResumo" class="text-sm text-slate-500"></p>
+          <div id="hcResultados" class="space-y-4"></div>
+        </section>
+
+        <!-- ===================== PRODUTOS ===================== -->
+        <section data-pagina="produtos" class="hidden space-y-6">
+          <div class="card">
+            <div class="card-cab">
+              <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-4">
+                <input id="prBusca" oninput="renderProdutos()" class="campo" placeholder="Buscar produto ou código...">
+                <select id="prCategoria" onchange="renderProdutos()" class="campo"></select>
+                <select id="prSecretaria" onchange="renderProdutos()" class="campo"></select>
+                <select id="prAtivo" onchange="renderProdutos()" class="campo"><option value="">Ativos e inativos</option><option value="SIM">Somente ativos</option><option value="NÃO">Somente inativos</option></select>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="imprimirProdutos()" class="btn btn-sec btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Imprimir / PDF</button>
+                <button onclick="abrirModalProduto()" class="btn btn-pri btn-sm"><i data-lucide="plus" class="h-3.5 w-3.5"></i> Novo produto</button>
+              </div>
+            </div>
+            <p id="prResumo" class="px-5 pt-3 text-xs text-slate-500"></p>
+            <div class="overflow-x-auto"><table class="tabela"><thead><tr><th>Código</th><th>Produto</th><th>Cód. de barras</th><th>Unidade</th><th>Categoria</th><th>Secretaria</th><th class="text-right">Est. mín.</th><th class="text-right">% Alerta</th><th>Ativo</th></tr></thead><tbody id="tbProdutos"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- ===================== SECRETARIAS ===================== -->
+        <section data-pagina="secretarias" class="hidden">
+          <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div class="card h-fit">
+              <div class="card-cab"><h3 class="card-tit"><i data-lucide="building-2" class="h-4 w-4 text-emerald-600"></i> Nova secretaria</h3></div>
+              <form onsubmit="salvarSecretariaPagina(event)" class="space-y-4 p-5">
+                <div><label class="rotulo">Nome da secretaria / setor *</label><input id="spNome" required class="campo" placeholder="Ex.: SECRETARIA DE SAÚDE"></div>
+                <div><label class="rotulo">Responsável</label><input id="spResp" class="campo" placeholder="Opcional"></div>
+                <div><label class="rotulo">Contato</label><input id="spContato" class="campo" placeholder="Telefone ou e-mail (opcional)"></div>
+                <button id="btnSalvarSecPag" type="submit" class="btn btn-pri w-full"><i data-lucide="check" class="h-4 w-4"></i> Cadastrar secretaria</button>
+              </form>
+            </div>
+            <div class="card xl:col-span-2">
+              <div class="card-cab"><input id="secBusca" oninput="renderSecretarias()" class="campo max-w-xs" placeholder="Buscar secretaria...">
+                <button onclick="imprimirSecretarias()" class="btn btn-dark btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Imprimir / PDF</button></div>
+              <div class="overflow-x-auto"><table class="tabela"><thead><tr><th>Código</th><th>Secretaria</th><th>Responsável</th><th>Contato</th><th>Status</th><th class="text-center">Ação</th></tr></thead><tbody id="tbSecretarias"></tbody></table></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== CONFIGURAÇÕES ===================== -->
+        <section data-pagina="config" class="hidden">
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div class="card">
+              <div class="card-cab"><h3 class="card-tit"><i data-lucide="image" class="h-4 w-4 text-emerald-600"></i> Logomarca da Prefeitura</h3></div>
+              <div class="space-y-4 p-5">
+                <div class="flex h-36 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50">
+                  <span class="logo-wrap flex h-28 items-center"><img class="logo-org hidden h-28 w-auto" alt="Logo"><span class="logo-fb text-sm text-slate-400">Nenhuma logomarca enviada</span></span>
+                </div>
+                <p class="text-xs text-slate-500">PNG ou JPG de até 2 MB (de preferência com fundo transparente e até 100 KB, para carregar mais rápido). A imagem fica salva no Google Drive e aparece no login, no menu e nos PDFs.</p>
+                <div class="flex flex-wrap gap-2">
+                  <label class="btn btn-pri cursor-pointer"><i data-lucide="upload" class="h-4 w-4"></i> Enviar logomarca<input type="file" accept="image/*" class="hidden" onchange="enviarLogo(this)"></label>
+                  <button onclick="removerLogoSistema()" class="btn btn-sec"><i data-lucide="trash-2" class="h-4 w-4"></i> Remover</button>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-cab"><h3 class="card-tit"><i data-lucide="wrench" class="h-4 w-4 text-emerald-600"></i> Manutenção da planilha</h3></div>
+              <div class="space-y-4 p-5 text-sm text-slate-600">
+                <p>Reaplica o padrão Brasil na planilha (datas dd/mm/aaaa e valores R$ 1.250,00), garante a coluna <b>% ALERTA</b> em Produtos e corrige produtos que foram gravados com a coluna deslocada.</p>
+                <button id="btnReparar" onclick="repararPlanilhaSistema()" class="btn btn-dark"><i data-lucide="sparkles" class="h-4 w-4"></i> Reparar e formatar planilha</button>
+                <p id="cfgAtualizado" class="text-xs text-slate-400"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="border-t border-slate-200/80 bg-white/60 px-8 py-3 text-center text-[11px] text-slate-400">Almoxarifado Municipal · Prefeitura da Água Preta · Desenvolvido por AJ Soluções Web</footer>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL NOVO PRODUTO ===================== -->
+  <div id="modalProduto" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+        <div><h3 class="text-lg font-bold text-slate-900">Cadastrar novo produto</h3>
+          <p class="text-xs text-slate-500">Código gerado automaticamente: <span id="mpCodigo" class="cod">P000</span></p></div>
+        <button onclick="fecharModal('modalProduto')" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <form onsubmit="salvarProduto(event)" class="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
+        <div class="sm:col-span-2"><label class="rotulo">Nome / descrição do produto *</label>
+          <input id="mpNome" required oninput="verificarDuplicado()" class="campo uppercase" placeholder="Ex.: DETERGENTE 500ML">
+          <p id="mpDuplicado" class="mt-1 hidden text-xs font-semibold text-red-600"></p></div>
+        <div class="sm:col-span-2"><label class="rotulo">Código de barras (EAN) <span class="normal-case tracking-normal text-slate-400">— opcional</span></label>
+          <div class="flex gap-2"><input id="mpBarras" inputmode="numeric" autocomplete="off" oninput="verificarDuplicado()" class="campo font-mono" placeholder="Leia com a câmera ou digite">
+            <button type="button" onclick="abrirLeitor('campo', { callback: c => { $('mpBarras').value = c; verificarDuplicado(); } })" class="btn btn-sec shrink-0"><i data-lucide="scan-barcode" class="h-4 w-4"></i> Ler</button></div></div>
+        <div><label class="rotulo">Unidade de medida *</label><input id="mpUnidade" required list="listaUnidades" class="campo uppercase" placeholder="UNIDADE, PACOTE, CAIXA..."><datalist id="listaUnidades"></datalist></div>
+        <div><label class="rotulo">Categoria *</label><input id="mpCategoria" required list="listaCategorias" class="campo uppercase" placeholder="Ex.: MATERIAL DE LIMPEZA"><datalist id="listaCategorias"></datalist></div>
+        <div class="sm:col-span-2"><label class="rotulo">Secretaria *</label>
+          <div class="flex gap-2">
+            <select id="mpSecretaria" required onchange="if(this.value==='__nova__'){ this.value=''; abrirModalSecretaria(s => selecionarSecretariaProduto(s)); }" class="campo"></select>
+            <button type="button" onclick="abrirModalSecretaria(s => selecionarSecretariaProduto(s))" class="btn btn-sec shrink-0" title="Cadastrar secretaria"><i data-lucide="plus" class="h-4 w-4"></i> Nova</button>
+          </div></div>
+        <div><label class="rotulo">Estoque mínimo</label><input id="mpMinimo" type="number" min="0" step="any" class="campo" value="0"></div>
+        <div><label class="rotulo">% de alerta *</label><input id="mpAlerta" type="number" min="1" max="100" step="1" required class="campo" value="15"></div>
+        <div class="sm:col-span-2"><label class="rotulo">Observação</label><input id="mpObs" class="campo" placeholder="Opcional"></div>
+        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4 sm:col-span-2">
+          <button type="button" onclick="fecharModal('modalProduto')" class="btn btn-sec">Cancelar</button>
+          <button id="btnSalvarProduto" type="submit" class="btn btn-pri"><i data-lucide="check" class="h-4 w-4"></i> Cadastrar produto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL NOVA SECRETARIA ===================== -->
+  <div id="modalSecretaria" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+        <h3 class="text-lg font-bold text-slate-900">Cadastrar secretaria</h3>
+        <button onclick="fecharModal('modalSecretaria')" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <form onsubmit="salvarSecretariaModal(event)" class="space-y-4 p-6">
+        <div><label class="rotulo">Nome da secretaria / setor *</label><input id="msNome" required class="campo uppercase" placeholder="Ex.: SECRETARIA DE EDUCAÇÃO"></div>
+        <div><label class="rotulo">Responsável</label><input id="msResp" class="campo" placeholder="Opcional"></div>
+        <div><label class="rotulo">Contato</label><input id="msContato" class="campo" placeholder="Opcional"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="fecharModal('modalSecretaria')" class="btn btn-sec">Cancelar</button>
+          <button id="btnSalvarSecModal" type="submit" class="btn btn-pri"><i data-lucide="check" class="h-4 w-4"></i> Cadastrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL LEITOR DE CÓDIGO DE BARRAS ===================== -->
+  <div id="modalLeitor" class="fixed inset-0 z-[80] hidden bg-slate-950 sm:items-center sm:justify-center sm:bg-slate-950/80 sm:p-4 sm:backdrop-blur-sm">
+    <div id="lmCaixa" class="flex w-full flex-col overflow-hidden bg-slate-950 text-white sm:max-h-[94vh] sm:max-w-lg sm:rounded-3xl sm:shadow-2xl">
+      <!-- Topo -->
+      <div class="lm-topo flex items-center gap-3 border-b border-white/10 px-4 py-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300"><i data-lucide="scan-barcode" class="h-5 w-5"></i></span>
+        <div class="min-w-0 flex-1"><p id="lmTitulo" class="truncate text-base font-bold">Leitor</p><p id="lmSub" class="truncate text-xs text-slate-400"></p></div>
+        <button type="button" onclick="concluirLeitor()" class="flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-semibold hover:bg-white/20"><i data-lucide="check" class="h-4 w-4"></i> <span id="lmBtnFecharTxt">Concluir</span></button>
+      </div>
+
+      <div id="lmCorpo" class="flex-1 overflow-y-auto">
+        <!-- ETAPA 1: CÂMERA -->
+        <div id="lmEtapaCamera">
+          <div id="lmVideoWrap">
+            <video id="lmVideo" playsinline muted autoplay></video>
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center"><div id="lmMira" class="lm-mira"><span class="lm-laser"></span></div></div>
+            <p class="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs font-semibold text-white/80">Lê sozinho ao enquadrar o código</p>
+            <div id="lmCarregandoCam" class="absolute inset-0 hidden items-center justify-center bg-black text-sm text-slate-400 [&:not(.hidden)]:flex">Abrindo a câmera...</div>
+          </div>
+          <!-- Modo foto (iPhone / câmera ao vivo bloqueada) -->
+          <div id="lmModoFoto" class="hidden px-4 pt-4">
+            <a id="lmAbrirExterno" href="#" target="_blank" rel="noopener" class="mb-3 hidden w-full items-center gap-3 rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-4 text-left text-white shadow-xl shadow-emerald-600/30 [&:not(.hidden)]:flex">
+              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15"><i data-lucide="scan-barcode" class="h-7 w-7"></i></span>
+              <span><span class="block text-base font-extrabold">Abrir com leitura ao vivo</span><span class="block text-xs text-white/80">Lê o código só de apontar a câmera</span></span>
+            </a>
+            <label class="flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-emerald-400/50 bg-emerald-500/10 px-4 py-9 text-center transition active:scale-[.98]">
+              <span class="flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-500 text-white shadow-xl shadow-emerald-500/30"><i data-lucide="camera" class="h-10 w-10"></i></span>
+              <span class="text-xl font-extrabold">Fotografar código de barras</span>
+              <span class="text-sm text-slate-300">Toque aqui, enquadre o código e tire a foto</span>
+              <input id="lmFotoGrande" type="file" accept="image/*" capture="environment" class="sr-only" onchange="lerFotoCodigo(this)">
+            </label>
+            <ul class="mt-3 space-y-1.5 rounded-2xl bg-white/5 p-3 text-xs text-slate-300">
+              <li>• Chegue perto: o código deve ocupar boa parte da foto (pode ser em pé ou deitado)</li>
+              <li>• Boa luz, sem reflexo e sem tremer</li>
+              <li>• Neste aparelho a câmera ao vivo é bloqueada dentro da página do Google — por isso a leitura é por foto.</li>
+            </ul>
+            <button type="button" onclick="tentarCameraAoVivo()" class="mt-2 w-full py-2 text-center text-xs text-slate-500 underline">Tentar câmera ao vivo novamente</button>
+          </div>
+          <div class="space-y-3 p-4">
+            <p id="lmDica" class="flex items-center justify-center gap-2 text-center text-sm font-medium text-slate-300"><i data-lucide="scan-line" class="h-4 w-4 text-emerald-400"></i> Aponte a câmera para o código de barras</p>
+            <div id="lmErroCamera" class="hidden rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-100"></div>
+            <div class="flex gap-2">
+              <label id="lmBtnFotoPeq" class="btn h-12 flex-1 cursor-pointer bg-white/10 text-white hover:bg-white/20"><i data-lucide="camera" class="h-5 w-5"></i> Tirar foto do código<input type="file" accept="image/*" capture="environment" class="sr-only" onchange="lerFotoCodigo(this)"></label>
+              <button id="lmBtnLanterna" type="button" onclick="alternarLanterna()" class="btn hidden h-12 bg-white/10 px-4 text-white hover:bg-white/20" title="Lanterna"><i data-lucide="flashlight" class="h-5 w-5"></i></button>
+            </div>
+            <form onsubmit="codigoDigitado(event)" class="flex gap-2">
+              <input id="lmDigitado" inputmode="numeric" autocomplete="off" class="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/5 px-4 text-base text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none" placeholder="Ou digite os números do código">
+              <button type="submit" class="btn btn-pri h-12 px-5">OK</button>
+            </form>
+            <div id="lmUltimos" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- ETAPA 2: PRODUTO ENCONTRADO -->
+        <div id="lmEtapaProduto" class="hidden min-h-full bg-slate-100 text-slate-900">
+          <div class="space-y-3 p-3 sm:p-4">
+            <div class="rounded-3xl bg-white p-5 shadow-sm">
+              <div class="flex flex-wrap items-center gap-2"><span id="lmCod" class="cod rounded-md bg-emerald-50 px-2 py-1 text-sm"></span><span id="lmBarras" class="font-mono text-xs text-slate-400"></span></div>
+              <h2 id="lmNome" class="mt-2 text-2xl font-extrabold leading-tight tracking-tight"></h2>
+              <p id="lmCat" class="mt-1 text-xs font-semibold uppercase tracking-wider text-slate-400"></p>
+              <div class="mt-4 grid grid-cols-2 gap-3">
+                <div id="lmBoxSaldo" class="rounded-2xl bg-emerald-50 p-3 text-emerald-800"><p id="lmRotSaldo" class="text-[11px] font-bold uppercase tracking-wider">Saldo atual</p><p id="lmSaldo" class="mt-1 text-4xl font-black leading-none">0</p><p class="lmUnid mt-1 text-xs font-semibold"></p></div>
+                <div class="rounded-2xl bg-slate-50 p-3 text-slate-700"><p id="lmRotLista" class="text-[11px] font-bold uppercase tracking-wider">Já na lista</p><p id="lmNaLista" class="mt-1 text-4xl font-black leading-none">0</p><p class="lmUnid mt-1 text-xs font-semibold"></p></div>
+              </div>
+              <div id="lmInfo" class="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900"></div>
+            </div>
+            <div class="rounded-3xl bg-white p-5 shadow-sm">
+              <p class="mb-2 text-center text-xs font-bold uppercase tracking-wider text-slate-500">Quantidade (<span class="lmUnid"></span>)</p>
+              <div class="flex items-stretch gap-3">
+                <button type="button" onclick="passoQtd(-1)" class="stepper-btn border-2 border-slate-200 bg-white text-slate-700">−</button>
+                <input id="lmQtd" type="number" inputmode="decimal" step="any" min="0" oninput="totalLeitor(); $('lmErroQtd').classList.add('hidden')" class="h-16 w-full min-w-0 flex-1 rounded-2xl border-2 border-slate-200 text-center text-4xl font-black text-slate-900 focus:border-emerald-500 focus:outline-none">
+                <button type="button" onclick="passoQtd(1)" class="stepper-btn bg-emerald-600 text-white">+</button>
+              </div>
+              <p id="lmErroQtd" class="mt-2 hidden text-center text-sm font-bold text-red-600"></p>
+              <div id="lmCamposEntrada" class="mt-4 grid grid-cols-2 gap-3">
+                <div><label class="rotulo">Valor unitário (R$)</label><input id="lmValor" inputmode="numeric" oninput="mascaraMoeda(this); totalLeitor()" class="campo h-12 text-right font-mono" placeholder="0,00"></div>
+                <div><label class="rotulo">% de alerta</label><input id="lmAlerta" type="number" inputmode="numeric" min="1" max="100" class="campo h-12"></div>
+                <p class="col-span-2 text-right text-sm text-slate-500">Total do item: <b id="lmTotal" class="text-base text-slate-900">R$ 0,00</b></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ETAPA 3: CÓDIGO NÃO CADASTRADO -->
+        <div id="lmEtapaNaoEncontrado" class="hidden min-h-full bg-slate-100 p-3 text-slate-900 sm:p-4">
+          <div class="rounded-3xl bg-white p-5 text-center shadow-sm">
+            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600"><i data-lucide="package-search" class="h-7 w-7"></i></span>
+            <p class="mt-3 text-lg font-extrabold">Código não cadastrado</p>
+            <p id="lmCodNE" class="mt-1 break-all font-mono text-xl font-bold text-slate-700"></p>
+            <p class="mt-2 text-sm text-slate-500">Vincule este código a um produto do catálogo (só é preciso fazer isso uma vez).</p>
+            <button id="lmBtnNovoProd" type="button" onclick="cadastrarDoLeitor()" class="btn btn-pri mt-4 h-12 w-full"><i data-lucide="plus-circle" class="h-5 w-5"></i> Cadastrar produto novo com este código</button>
+          </div>
+          <div class="mt-3 rounded-3xl bg-white p-4 shadow-sm">
+            <label class="rotulo">Vincular a um produto já cadastrado</label>
+            <input id="lmBuscaVinc" oninput="renderVinculo()" autocomplete="off" class="campo h-12" placeholder="Pesquisar produto pelo nome...">
+            <p id="lmVincDica" class="mt-2 text-[11px] text-slate-400"></p>
+            <div id="lmListaVinc" class="mt-1 max-h-80 divide-y divide-slate-100 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé: produto encontrado -->
+      <div id="lmRodape" class="lm-rodape hidden space-y-2 border-t border-white/10 bg-slate-950 p-3">
+        <button id="lmBtnAdd" type="button" onclick="confirmarItemLeitor(true)" class="btn btn-pri h-14 w-full text-base"><i data-lucide="scan-barcode" class="h-5 w-5"></i> Adicionar e ler o próximo</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="lerProximo()" class="btn h-12 whitespace-nowrap bg-white/10 px-2 text-white hover:bg-white/20"><i data-lucide="rotate-ccw" class="h-4 w-4"></i> Descartar</button>
+          <button id="lmBtnAddFim" type="button" onclick="confirmarItemLeitor(false)" class="btn h-12 whitespace-nowrap bg-white px-2 text-slate-900 hover:bg-slate-100"><i data-lucide="check" class="h-4 w-4"></i> Adicionar e sair</button>
+        </div>
+      </div>
+      <!-- Rodapé: não encontrado -->
+      <div id="lmRodapeNE" class="lm-rodape hidden border-t border-white/10 bg-slate-950 p-3">
+        <button type="button" onclick="lerProximo()" class="btn h-12 w-full bg-white/10 text-white hover:bg-white/20"><i data-lucide="scan-line" class="h-5 w-5"></i> Ler outro código</button>
+      </div>
+    </div>
+  </div>
+  <div id="leitorArquivo" class="hidden"></div>
+
+  <script>
+    // ================== CONFIGURAÇÃO ==================
+    // Só é usada se esta página for publicada FORA do Google (ex.: Netlify / GitHub Pages),
+    // para a câmera ao vivo funcionar no iPhone. Cole aqui a URL /exec da implantação do Apps Script.
+    // Dentro do Apps Script (doGet) ela é ignorada.
+    const URL_API = "https://script.google.com/macros/s/AKfycbw55yEqdXmEbLTqLU7hqJdAtnT8QXjluQ_ob7jhEkoLi8W-vSjfFQ1UvCDt8u41IuA/exec";
+    // Endereço onde esta mesma página foi publicada fora do Google (ex.: https://almoxarifado-aguapreta.netlify.app).
+    // Se preenchido, quando o celular bloquear a câmera dentro do Google aparece o botão "Abrir com leitura ao vivo".
+    const URL_APP_EXTERNO = "https://ajsolucoesweb.github.io/almoxarifado/";
+
+    // ================== ESTADO ==================
+    let TOKEN = null, NOME_USUARIO = "Gestor do Almoxarifado", LOGO = "";
+    let DADOS = { produtos: [], estoque: [], entradas: [], saidas: [], secretarias: [], pedidosCompra: [] };
+    let paginaAtual = "painel";
+    let itensSaida = [], itensEntrada = [];
+    let qtdCompra = {}, itensAvulsos = [], listaComprasAtual = [];
+    let ordemCompras = { col: null, dir: 1 };
+    let consultaSaidasAtual = [], consultaEntradasAtual = [], estoqueAtualFiltrado = [], produtosFiltrados = [], historicoFiltrado = [];
+    let callbackSecretaria = null;
+    let avisouTelaCheia = false;
+
+    const UNIDADES_PADRAO = ["UNIDADE", "PACOTE", "CAIXA", "FARDO", "RESMA", "ROLO", "PAR", "LITRO", "GALÃO", "FRASCO", "KG", "METRO", "KIT", "DÚZIA"];
+
+    const Alerta = Swal.mixin({ confirmButtonColor: "#059669", cancelButtonColor: "#64748b", denyButtonColor: "#64748b", reverseButtons: true });
+    const Toast = Swal.mixin({ toast: true, position: "top-end", timer: 2600, showConfirmButton: false, timerProgressBar: true });
+
+    const PAGINAS = {
+      painel: ["Painel", "Visão geral do almoxarifado", () => renderPainel()],
+      entrada: ["Nova entrada", "Registro de compras por nota fiscal", () => { renderItensEntrada(); renderEntradasRecentes(); }],
+      saida: ["Nova saída", "Requisição de materiais pelas secretarias", () => renderItensSaida()],
+      consultaSaidas: ["Consulta de saídas", "Pedidos de saída anteriores · reimpressão de comprovantes", () => renderConsultaSaidas()],
+      consultaEntradas: ["Consulta de entradas", "Compras registradas por nota fiscal", () => renderConsultaEntradas()],
+      estoque: ["Estoque atual", "Posição do almoxarifado em percentual", () => renderEstoque()],
+      compras: ["Relação de compras", "Produtos no alerta de reposição", () => renderCompras()],
+      historicoCompras: ["Pedidos de compra", "Histórico e reimpressão dos pedidos", () => renderHistoricoCompras()],
+      produtos: ["Catálogo de produtos", "Cadastro de produtos do almoxarifado", () => renderProdutos()],
+      secretarias: ["Secretarias", "Cadastro de secretarias e setores", () => renderSecretarias()],
+      config: ["Configurações", "Logomarca e manutenção da planilha", () => {}]
+    };
+
+    // ================== UTILITÁRIOS ==================
+    const $ = id => document.getElementById(id);
+    const val = id => ($(id) ? $(id).value : "");
+    function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+    function brl(v) { return (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
+    function num(v) { return (Number(v) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 }); }
+    function pct(v) { return (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%"; }
+    function icones() { try { lucide.createIcons(); } catch (e) {} }
+    function agoraBR() { return new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); }
+    function inicioDia(iso) { if (!iso) return null; const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d).getTime(); }
+    function fimDia(iso) { const t = inicioDia(iso); return t === null ? null : t + 86399999; }
+    function noPeriodo(ts, de, ate) { const a = inicioDia(de), b = fimDia(ate); if (a !== null && (!ts || ts < a)) return false; if (b !== null && (!ts || ts > b)) return false; return true; }
+    function unicos(lista) { return [...new Set(lista.map(v => String(v || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")); }
+    function estoqueDe(cod) { return DADOS.estoque.find(e => String(e.codigo).trim().toUpperCase() === String(cod).trim().toUpperCase()); }
+    function produtoDe(cod) { return DADOS.produtos.find(p => String(p.codigo).trim().toUpperCase() === String(cod).trim().toUpperCase()); }
+    function botaoCarregando(id, ligado, texto) {
+      const b = $(id); if (!b) return;
+      if (ligado) { b.dataset.html = b.innerHTML; b.disabled = true; b.innerHTML = `<svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="3"/></svg> ${texto || "Salvando..."}`; }
+      else { b.disabled = false; if (b.dataset.html) b.innerHTML = b.dataset.html; icones(); }
+    }
+    function limparFiltros(ids, fn) { ids.forEach(id => { $(id).value = ""; }); fn(); }
+
+    // ================== COMUNICAÇÃO COM O SERVIDOR ==================
+    function api(nome, ...args) {
+      if (window.google && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[nome](...args);
+        });
+      }
+      if (!URL_API) return Promise.reject(new Error("Configure URL_API no início do script (URL /exec do Apps Script)."));
+      return fetch(URL_API, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: nome, args }) })
+        .then(r => { if (!r.ok) throw new Error("Falha de comunicação com o servidor (" + r.status + ")."); return r.json(); })
+        .then(d => { if (!d || !d.ok) throw new Error((d && d.erro) || "Erro no servidor."); return d.resultado; });
+    }
+    const apiS = (nome, ...args) => api(nome, TOKEN, ...args);
+
+    function tratarErro(err) {
+      const msg = String(err && err.message ? err.message : err).replace(/^Error:\s*/, "");
+      if (msg.includes("SESSAO_EXPIRADA")) {
+        Alerta.fire({ icon: "warning", title: "Sessão expirada", text: "Por segurança, faça login novamente." }).then(voltarAoLogin);
+        return;
+      }
+      Alerta.fire({ icon: "error", title: "Não foi possível concluir", text: msg });
+    }
+
+    // ================== INICIALIZAÇÃO ==================
+    function iniciar() {
+      icones();
+      api("obterLogo").then(aplicarLogo).catch(() => aplicarLogo(""));
+      atualizarRelogio(); setInterval(atualizarRelogio, 30000);
+      if (!ehToque()) document.addEventListener("click", () => { if (!document.fullscreenElement) entrarTelaCheia(true); }, true);
+      document.addEventListener("click", e => { if (!e.target.closest(".busca-wrap")) document.querySelectorAll(".sugestoes").forEach(s => s.classList.add("hidden")); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") { if (leitorAberto()) { fecharLeitor(); return; } fecharModal("modalSecretaria"); fecharModal("modalProduto"); } });
+      preencherDatalistUnidades();
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+
+    function aplicarLogo(uri) {
+      LOGO = uri || "";
+      document.querySelectorAll(".logo-wrap").forEach(w => {
+        const img = w.querySelector(".logo-org"), fb = w.querySelector(".logo-fb");
+        if (LOGO) { img.src = LOGO; img.classList.remove("hidden"); if (fb) fb.classList.add("hidden"); }
+        else { img.removeAttribute("src"); img.classList.add("hidden"); if (fb) fb.classList.remove("hidden"); }
+      });
+    }
+
+    function atualizarRelogio() {
+      const t = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+      if ($("relogio")) $("relogio").textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    }
+
+    // ================== TELA CHEIA ==================
+    function entrarTelaCheia(silencioso) {
+      const el = document.documentElement;
+      if (document.fullscreenEnabled && el.requestFullscreen) el.requestFullscreen().catch(() => dicaF11(silencioso));
+      else dicaF11(silencioso);
+    }
+    function dicaF11(silencioso) {
+      if (silencioso && avisouTelaCheia) return;
+      avisouTelaCheia = true;
+      Toast.fire({ icon: "info", title: "Para tela cheia, pressione F11" });
+    }
+    function alternarTelaCheia() { if (document.fullscreenElement) document.exitFullscreen(); else entrarTelaCheia(false); }
+
+    // ================== LOGIN / LOGOUT ==================
+    function mostrarSenha() { const i = $("passInput"); i.type = i.type === "password" ? "text" : "password"; }
+
+    async function realizarLogin(e) {
+      e.preventDefault();
+      botaoCarregando("btnLogin", true, "Entrando...");
+      try {
+        const r = await api("validarLogin", val("userInput"), val("passInput"));
+        if (!r.sucesso) { Alerta.fire({ icon: "error", title: "Acesso negado", text: r.mensagem }); return; }
+        TOKEN = r.token; NOME_USUARIO = r.nome;
+        $("nomeUsuario").textContent = r.nome;
+        $("telaLogin").classList.add("hidden");
+        $("app").classList.remove("hidden");
+        irPara("painel");
+        await carregarSistema();
+      } catch (err) { tratarErro(err); }
+      finally { botaoCarregando("btnLogin", false); }
+    }
+
+    function voltarAoLogin() {
+      TOKEN = null;
+      $("app").classList.add("hidden");
+      $("telaEncerrada").classList.add("hidden"); $("telaEncerrada").classList.remove("flex");
+      $("telaLogin").classList.remove("hidden");
+      $("passInput").value = "";
+    }
+
+    async function sairDoSistema() {
+      const r = await Alerta.fire({ icon: "question", title: "Sair do sistema?", text: "A sessão será encerrada e a aba do navegador será fechada.", showCancelButton: true, confirmButtonText: "Sim, sair", cancelButtonText: "Cancelar", confirmButtonColor: "#dc2626" });
+      if (!r.isConfirmed) return;
+      try { await api("encerrarSessao", TOKEN); } catch (e) {}
+      TOKEN = null;
+      DADOS = { produtos: [], estoque: [], entradas: [], saidas: [], secretarias: [], pedidosCompra: [] };
+      itensSaida = []; qtdCompra = {}; itensAvulsos = [];
+      $("userInput").value = ""; $("passInput").value = "";
+      $("app").classList.add("hidden");
+      $("telaEncerrada").classList.remove("hidden"); $("telaEncerrada").classList.add("flex");
+      try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+      try { window.top.close(); } catch (e) {}
+      try { window.close(); } catch (e) {}
+    }
+
+    // ================== NAVEGAÇÃO ==================
+    function irPara(p) {
+      paginaAtual = p;
+      document.querySelectorAll("[data-pagina]").forEach(s => s.classList.toggle("hidden", s.dataset.pagina !== p));
+      document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("ativo", b.dataset.nav === p));
+      $("tituloPagina").textContent = PAGINAS[p][0];
+      $("subtituloPagina").textContent = PAGINAS[p][1];
+      try { PAGINAS[p][2](); } catch (e) { console.error(e); }
+      fecharMenuMobile();
+      window.scrollTo({ top: 0 });
+      icones();
+    }
+    function abrirMenuMobile() { $("sidebar").classList.remove("-translate-x-full"); $("overlayMenu").classList.remove("hidden"); }
+    function fecharMenuMobile() { $("sidebar").classList.add("-translate-x-full"); $("overlayMenu").classList.add("hidden"); }
+
+    // ================== CARGA DE DADOS ==================
+    async function carregarSistema(manual) {
+      $("statusSync").className = "h-2 w-2 rounded-full bg-amber-400 pulsar";
+      $("iconeSync") && $("iconeSync").classList.add("animate-spin");
+      try {
+        const d = await apiS("carregarDadosIniciais");
+        DADOS = d;
+        preencherListas();
+        PAGINAS[paginaAtual][2]();
+        if (paginaAtual !== "painel") renderPainel();
+        $("cfgAtualizado").textContent = "Dados atualizados em " + d.atualizadoEm;
+        if (manual) Toast.fire({ icon: "success", title: "Dados atualizados" });
+      } catch (err) { tratarErro(err); }
+      finally {
+        $("statusSync").className = "h-2 w-2 rounded-full bg-emerald-500";
+        const ic = $("iconeSync"); if (ic) ic.classList.remove("animate-spin");
+        icones();
+      }
+    }
+
+    function opcoes(lista, rotuloTodos) { return `<option value="">${rotuloTodos}</option>` + lista.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join(""); }
+
+    function preencherDatalistUnidades() {
+      const lista = unicos([...UNIDADES_PADRAO, ...DADOS.produtos.map(p => p.unidade)]);
+      $("listaUnidades").innerHTML = lista.map(u => `<option value="${esc(u)}"></option>`).join("");
+    }
+
+    function preencherListas() {
+      const cats = unicos(DADOS.produtos.map(p => p.categoria));
+      ["estCategoria", "comCategoria", "prCategoria"].forEach(id => { const v = val(id); $(id).innerHTML = opcoes(cats, "Todas as categorias"); $(id).value = v; });
+      const secsProd = unicos(DADOS.produtos.map(p => p.secretaria));
+      const v = val("prSecretaria"); $("prSecretaria").innerHTML = opcoes(secsProd, "Todas as secretarias"); $("prSecretaria").value = v;
+      $("listaCategorias").innerHTML = cats.map(c => `<option value="${esc(c)}"></option>`).join("");
+      preencherDatalistUnidades();
+      $("listaFornecedores").innerHTML = unicos(DADOS.entradas.map(e => e.fornecedor)).map(f => `<option value="${esc(f)}"></option>`).join("");
+      const setores = unicos([...DADOS.secretarias.filter(s => s.ativo === "SIM").map(s => s.secretaria), ...DADOS.saidas.map(s => s.secretaria)]);
+      $("listaSecretariasSaida").innerHTML = setores.map(s => `<option value="${esc(s)}"></option>`).join("");
+      $("listaSolicitantes").innerHTML = unicos(DADOS.saidas.map(s => s.solicitante)).map(s => `<option value="${esc(s)}"></option>`).join("");
+    }
+
+    // ================== COMPONENTES VISUAIS ==================
+    function chipSituacao(sit) {
+      return sit === "REPOR ESTOQUE"
+        ? `<span class="chip bg-red-50 text-red-700 ring-1 ring-red-200"><span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Repor estoque</span>`
+        : `<span class="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>OK</span>`;
+    }
+    function barra(perc, alerta) {
+      const p = Math.max(0, Math.min(100, Number(perc) || 0));
+      const cor = p <= alerta ? "bg-red-500" : p <= alerta * 2 ? "bg-amber-400" : "bg-emerald-500";
+      return `<div class="flex items-center gap-2"><div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full ${cor}" style="width:${p}%"></div></div><span class="w-12 text-right font-mono text-xs font-semibold ${p <= alerta ? "text-red-600" : "text-slate-600"}">${pct(p)}</span></div>`;
+    }
+    function kpi(titulo, valor, detalhe, icone, cor) {
+      return `<div class="card relative overflow-hidden p-5">
+        <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full ${cor.bg} opacity-60 blur-2xl"></div>
+        <div class="relative flex items-start justify-between">
+          <div><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">${titulo}</p>
+            <p class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">${valor}</p>
+            <p class="mt-1 text-xs text-slate-500">${detalhe}</p></div>
+          <span class="flex h-11 w-11 items-center justify-center rounded-xl ${cor.icone}"><i data-lucide="${icone}" class="h-5 w-5"></i></span>
+        </div></div>`;
+    }
+    const linhaVazia = (cols, txt) => `<tr><td colspan="${cols}" class="vazio">${txt || "Nenhum registro encontrado."}</td></tr>`;
+
+    // ================== PAINEL ==================
+    function renderPainel() {
+      const hoje = new Date();
+      const doMes = x => { if (!x.ts) return false; const d = new Date(x.ts); return d.getMonth() === hoje.getMonth() && d.getFullYear() === hoje.getFullYear(); };
+      const ativos = DADOS.produtos.filter(p => p.ativo === "SIM");
+      const repor = DADOS.estoque.filter(e => e.situacao === "REPOR ESTOQUE");
+      const saidasMes = DADOS.saidas.filter(doMes);
+      const reqMes = agruparSaidas(saidasMes);
+      const entMes = DADOS.entradas.filter(doMes);
+      const valorMes = entMes.reduce((s, e) => s + (Number(e.valorTotal) || 0), 0);
+
+      $("kpis").innerHTML =
+        kpi("Produtos ativos", num(ativos.length), `${num(DADOS.produtos.length)} cadastrados`, "boxes", { bg: "bg-emerald-200", icone: "bg-emerald-50 text-emerald-600" }) +
+        kpi("Repor estoque", num(repor.length), "itens no % de alerta", "triangle-alert", { bg: "bg-red-200", icone: "bg-red-50 text-red-600" }) +
+        kpi("Requisições no mês", num(reqMes.length), `${num(saidasMes.length)} itens entregues`, "send", { bg: "bg-cyan-200", icone: "bg-cyan-50 text-cyan-600" }) +
+        kpi("Compras no mês", brl(valorMes), `${num(entMes.length)} lançamentos de NF`, "receipt", { bg: "bg-amber-200", icone: "bg-amber-50 text-amber-600" });
+
+      const alertas = repor.slice().sort((a, b) => a.percentualRestante - b.percentualRestante).slice(0, 8);
+      $("painelAlertas").innerHTML = alertas.length ? alertas.map(e => `
+        <div class="grid grid-cols-12 items-center gap-3 px-5 py-3">
+          <div class="col-span-12 min-w-0 sm:col-span-6"><p class="truncate text-sm font-semibold text-slate-800">${esc(e.produto)}</p><p class="text-xs text-slate-400"><span class="cod">${esc(e.codigo)}</span> · ${esc(e.categoria || "SEM CATEGORIA")}</p></div>
+          <div class="col-span-4 text-sm sm:col-span-2"><span class="font-bold text-slate-900">${num(e.saldoAtual)}</span> <span class="text-xs text-slate-400">${esc(e.unidade)}</span></div>
+          <div class="col-span-8 sm:col-span-4">${barra(e.percentualRestante, e.porcentagemAlerta)}</div>
+        </div>`).join("") : `<div class="vazio"><i data-lucide="party-popper" class="mx-auto mb-2 h-6 w-6 text-emerald-500"></i>Nenhum produto abaixo do alerta.</div>`;
+
+      const porSec = {};
+      reqMes.forEach(p => { porSec[p.secretaria] = (porSec[p.secretaria] || 0) + 1; });
+      const top = Object.entries(porSec).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const max = top.length ? top[0][1] : 1;
+      $("painelSecretarias").innerHTML = top.length ? top.map(([s, n]) => `
+        <div><div class="mb-1 flex justify-between text-xs"><span class="truncate font-semibold text-slate-700">${esc(s)}</span><span class="font-mono text-slate-500">${n}</span></div>
+        <div class="h-2 rounded-full bg-slate-100"><div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500" style="width:${(n / max) * 100}%"></div></div></div>`).join("")
+        : `<p class="py-6 text-center text-sm text-slate-400">Sem requisições neste mês.</p>`;
+
+      const movs = [
+        ...DADOS.entradas.slice(0, 10).map(e => ({ ...e, tipo: "E", destino: e.fornecedor })),
+        ...DADOS.saidas.slice(0, 10).map(s => ({ ...s, tipo: "S", destino: s.secretaria }))
+      ].sort((a, b) => b.ts - a.ts).slice(0, 8);
+      $("painelMovs").innerHTML = movs.length ? movs.map(m => `<tr>
+        <td>${m.tipo === "E" ? '<span class="chip bg-emerald-50 text-emerald-700"><i data-lucide="arrow-down-left" class="h-3 w-3"></i>Entrada</span>' : '<span class="chip bg-cyan-50 text-cyan-700"><i data-lucide="arrow-up-right" class="h-3 w-3"></i>Saída</span>'}</td>
+        <td class="whitespace-nowrap">${esc(m.data)}</td><td><span class="cod mr-1">${esc(m.codigo)}</span> ${esc(m.produto)}</td>
+        <td class="whitespace-nowrap font-semibold">${num(m.quantidade)} ${esc(m.unidade)}</td><td class="text-xs text-slate-500">${esc(m.destino)}</td></tr>`).join("") : linhaVazia(5);
+      icones();
+    }
+
+    // ================== BUSCA DE PRODUTOS (autocompletar) ==================
+    function buscarProduto(tipo, termo) {
+      const box = $(tipo === "entrada" ? "sugEntrada" : "sugSaida");
+      const t = norm(termo);
+      if (!t) { box.classList.add("hidden"); return; }
+      const lista = DADOS.produtos.filter(p => (tipo === "entrada" || p.ativo === "SIM") && (norm(p.produto).includes(t) || norm(p.codigo).includes(t) || (p.codigoBarras && norm(p.codigoBarras).includes(t)))).slice(0, 40);
+      let html = "";
+      if (tipo === "entrada") {
+        html += `<button type="button" onclick="abrirModalProduto(document.getElementById('entBusca').value, true)" class="flex w-full items-center gap-2 border-b border-slate-100 bg-emerald-50/60 px-4 py-3 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-50"><i data-lucide="plus-circle" class="h-4 w-4"></i> Cadastrar novo produto</button>`;
+      }
+      html += lista.map(p => {
+        const e = estoqueDe(p.codigo);
+        const saldo = e ? e.saldoAtual : 0;
+        return `<button type="button" data-cod="${esc(p.codigo)}" onclick="selecionarProduto('${tipo}', this.dataset.cod)" class="flex w-full items-center justify-between gap-3 border-b border-slate-50 px-4 py-2.5 text-left hover:bg-slate-50">
+          <span class="min-w-0"><span class="block truncate text-sm font-medium text-slate-800">${esc(p.produto)}</span><span class="text-[11px] text-slate-400">${esc(p.categoria || "")}${p.codigoBarras ? " · EAN " + esc(p.codigoBarras) : ""}${p.ativo !== "SIM" ? " · INATIVO" : ""}</span></span>
+          <span class="flex shrink-0 items-center gap-2">
+            <span class="chip ${saldo > 0 ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">Saldo ${num(saldo)}${e ? " · " + pct(e.percentualRestante) : ""}</span>
+            <span class="cod rounded-md bg-slate-100 px-1.5 py-0.5">${esc(p.codigo)}</span></span></button>`;
+      }).join("");
+      if (!lista.length) html += `<p class="px-4 py-4 text-center text-xs text-slate-400">Nenhum produto encontrado.</p>`;
+      box.innerHTML = html;
+      box.classList.remove("hidden");
+      icones();
+    }
+
+    function selecionarProduto(tipo, cod) {
+      const p = produtoDe(cod); if (!p) return;
+      const e = estoqueDe(cod);
+      if (tipo === "entrada") {
+        $("entBusca").value = `${p.codigo} — ${p.produto}`;
+        $("entCodigo").value = p.codigo;
+        $("entUnidade").value = p.unidade;
+        $("entCategoria").value = p.categoria || "";
+        $("entSaldo").value = e ? `${num(e.saldoAtual)} ${p.unidade}` : "0";
+        $("entAlerta").value = p.porcentagemAlerta;
+        $("entValor").value = fmtMoedaCampo(ultimoValorUnit(p.codigo));
+        calcularTotalEntrada();
+        $("sugEntrada").classList.add("hidden");
+        $("entQtd").focus();
+      } else {
+        $("saiBusca").value = `${p.codigo} — ${p.produto}`;
+        $("saiCodigo").value = p.codigo;
+        $("saiSaldo").value = e ? `${num(e.saldoAtual)} ${p.unidade}` : `0 ${p.unidade}`;
+        $("sugSaida").classList.add("hidden");
+        atualizarAvisoSaida();
+        $("saiQtd").focus();
+      }
+    }
+
+    // ================== ENTRADA ==================
+    function mascaraMoeda(el) {
+      const dig = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+      if (!dig) { el.value = ""; return; }
+      const n = Number(dig) / 100;
+      el.value = n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function moedaParaNumero(s) { const t = String(s || "").replace(/\./g, "").replace(",", "."); const n = parseFloat(t); return isNaN(n) ? 0 : n; }
+    function calcularTotalEntrada() { $("entTotal").value = brl((Number(val("entQtd")) || 0) * moedaParaNumero(val("entValor"))); }
+
+    function arred3(n) { return Math.round((Number(n) || 0) * 1000) / 1000; }
+    function ultimoValorUnit(cod) { const e = DADOS.entradas.find(x => String(x.codigo).toUpperCase() === String(cod).toUpperCase() && x.valorUnitario > 0); return e ? e.valorUnitario : 0; }
+    function fmtMoedaCampo(v) { return v > 0 ? Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""; }
+
+    function limparCamposEntrada() {
+      ["entBusca", "entCodigo", "entUnidade", "entCategoria", "entSaldo", "entQtd", "entValor", "entAlerta"].forEach(id => $(id).value = "");
+      $("entTotal").value = "R$ 0,00";
+    }
+    function limparEntrada(tudo) {
+      limparCamposEntrada();
+      if (tudo) { $("entNF").value = ""; $("entFornecedor").value = ""; itensEntrada = []; renderItensEntrada(); }
+    }
+    async function limparTudoEntrada() {
+      if (itensEntrada.length) {
+        const r = await Alerta.fire({ icon: "question", title: "Limpar a nota?", text: `Os ${itensEntrada.length} item(ns) da lista serão descartados.`, showCancelButton: true, confirmButtonText: "Limpar", cancelButtonText: "Cancelar", confirmButtonColor: "#dc2626" });
+        if (!r.isConfirmed) return;
+      }
+      limparEntrada(true);
+    }
+
+    function adicionarItemEntrada(e) {
+      if (e) e.preventDefault();
+      const p = produtoDe(val("entCodigo"));
+      if (!p) { Alerta.fire({ icon: "warning", title: "Selecione um produto", text: "Escolha um produto da lista, leia o código de barras ou cadastre um novo." }); return; }
+      const q = Number(val("entQtd"));
+      if (!(q > 0)) { Alerta.fire({ icon: "warning", title: "Quantidade inválida", text: "Informe uma quantidade maior que zero." }); return; }
+      const a = Number(val("entAlerta"));
+      if (!(a >= 1 && a <= 100)) { Alerta.fire({ icon: "warning", title: "% de alerta inválido", text: "Informe um valor entre 1 e 100." }); return; }
+      incluirItemEntrada(p, q, moedaParaNumero(val("entValor")), a);
+      limparCamposEntrada();
+      Toast.fire({ icon: "success", title: "Item adicionado à nota" });
+      $("entBusca").focus();
+    }
+
+    function incluirItemEntrada(p, q, vu, alerta) {
+      const ex = itensEntrada.find(i => i.codigo === p.codigo && Math.abs(i.valorUnitario - vu) < 0.005);
+      if (ex) { ex.quantidade = arred3(ex.quantidade + q); ex.porcentagemAlerta = alerta; }
+      else itensEntrada.push({ codigo: p.codigo, produto: p.produto, categoria: p.categoria, unidade: p.unidade, quantidade: q, valorUnitario: vu, porcentagemAlerta: alerta });
+      renderItensEntrada();
+    }
+
+    function renderItensEntrada() {
+      const n = itensEntrada.length;
+      document.querySelectorAll(".contEnt").forEach(el => el.textContent = n);
+      const total = itensEntrada.reduce((s, i) => s + i.quantidade * i.valorUnitario, 0);
+      if ($("entTotalNota")) $("entTotalNota").textContent = brl(total);
+      $("listaItensEntrada").innerHTML = n ? `
+        <div class="hidden overflow-x-auto lg:block"><table class="tabela"><thead><tr><th>Código</th><th>Produto</th><th class="text-center">Quantidade</th><th>Unid.</th><th class="text-right">V. unitário</th><th class="text-right">Total</th><th class="text-right">% alerta</th><th class="text-center">Ações</th></tr></thead><tbody>
+          ${itensEntrada.map((it, i) => `<tr><td class="cod">${esc(it.codigo)}</td><td class="font-medium">${esc(it.produto)}</td><td class="text-center">${stepper("entrada", i, it.quantidade, true)}</td><td class="text-xs">${esc(it.unidade)}</td>
+            <td class="whitespace-nowrap text-right font-mono">${brl(it.valorUnitario)}</td><td class="whitespace-nowrap text-right font-mono font-semibold">${brl(it.quantidade * it.valorUnitario)}</td><td class="text-right">${num(it.porcentagemAlerta)}%</td><td class="text-center">${botaoRemover("entrada", i)}</td></tr>`).join("")}
+        </tbody></table></div>
+        <div class="divide-y divide-slate-100 lg:hidden">${itensEntrada.map((it, i) => cardItem("entrada", it, i)).join("")}
+          <div class="px-4 py-3 text-right"><button type="button" onclick="limparTudoEntrada()" class="text-xs font-semibold text-red-600">Descartar todos os itens</button></div></div>`
+        : vazioItens("Nenhum item nesta nota ainda.", "entrada");
+      icones();
+    }
+
+    async function salvarEntrada() {
+      const nf = { notaFiscal: val("entNF").trim(), fornecedor: val("entFornecedor").trim() };
+      if (!itensEntrada.length) { Alerta.fire({ icon: "warning", title: "Nenhum item na nota", text: "Leia o código de barras ou pesquise os produtos para adicionar." }); return; }
+      if (!nf.notaFiscal || !nf.fornecedor) {
+        await Alerta.fire({ icon: "warning", title: "Dados da nota", text: "Informe o número da nota fiscal e o fornecedor." });
+        const el = $(!nf.notaFiscal ? "entNF" : "entFornecedor");
+        el.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el.focus(), 350);
+        return;
+      }
+      const total = itensEntrada.reduce((s, i) => s + i.quantidade * i.valorUnitario, 0);
+      const c = await Alerta.fire({ icon: "question", title: "Salvar entrada?", html: `NF <b>${esc(nf.notaFiscal)}</b> · ${esc(nf.fornecedor.toUpperCase())}<br>${itensEntrada.length} item(ns) · Total <b>${brl(total)}</b>`, showCancelButton: true, confirmButtonText: "Salvar entrada", cancelButtonText: "Revisar" });
+      if (!c.isConfirmed) return;
+      botaoCarregando("btnSalvarEntrada", true); botaoCarregando("btnSalvarEntradaMob", true);
+      try {
+        const r = await apiS("registrarEntradaLote", nf, itensEntrada);
+        limparEntrada(true);
+        await carregarSistema();
+        const r2 = await Alerta.fire({ icon: "success", title: "Entrada registrada!", text: r.mensagem, showDenyButton: true, confirmButtonText: "Lançar outra nota", denyButtonText: "Fechar" });
+        if (r2.isConfirmed) { window.scrollTo({ top: 0 }); $("entNF").focus(); }
+      } catch (err) { tratarErro(err); }
+      finally { botaoCarregando("btnSalvarEntrada", false); botaoCarregando("btnSalvarEntradaMob", false); renderItensEntrada(); }
+    }
+
+    function renderEntradasRecentes() {
+      $("tbEntradasRecentes").innerHTML = DADOS.entradas.length ? DADOS.entradas.slice(0, 10).map(e => `<tr>
+        <td class="whitespace-nowrap">${esc(e.data)}</td><td class="cod">${esc(e.codigo)}</td><td>${esc(e.produto)}</td>
+        <td class="whitespace-nowrap font-semibold">${num(e.quantidade)} ${esc(e.unidade)}</td><td>${esc(e.notaFiscal)}</td><td>${esc(e.fornecedor)}</td>
+        <td class="whitespace-nowrap text-right font-mono">${brl(e.valorTotal)}</td></tr>`).join("") : linhaVazia(7);
+    }
+
+    // ================== SAÍDA ==================
+    function adicionarItemSaida() {
+      const p = produtoDe(val("saiCodigo")), qtd = Number(val("saiQtd"));
+      if (!p || !(qtd > 0)) { Alerta.fire({ icon: "warning", title: "Atenção", text: "Selecione um produto e informe uma quantidade maior que zero." }); return; }
+      const r = incluirItemSaida(p, qtd);
+      if (r !== true) { Alerta.fire({ icon: "warning", title: "Saldo insuficiente", text: r }); return; }
+      ["saiBusca", "saiCodigo", "saiSaldo", "saiQtd"].forEach(id => $(id).value = "");
+      atualizarAvisoSaida();
+      Toast.fire({ icon: "success", title: "Item adicionado" });
+      $("saiBusca").focus();
+    }
+
+    function qtdNaLista(lista, cod) { return lista.filter(i => i.codigo === cod).reduce((s, i) => s + i.quantidade, 0); }
+
+    // Retorna true ou a mensagem de erro
+    function incluirItemSaida(p, qtd) {
+      const e = estoqueDe(p.codigo), saldo = e ? e.saldoAtual : 0, ja = qtdNaLista(itensSaida, p.codigo);
+      if (qtd + ja > saldo + 1e-9) return `Disponível: ${num(Math.max(0, saldo - ja))} ${p.unidade}` + (ja ? ` (${num(ja)} já estão na lista)` : "") + `. Solicitado: ${num(qtd)}.`;
+      const ex = itensSaida.find(i => i.codigo === p.codigo);
+      if (ex) ex.quantidade = arred3(ex.quantidade + qtd);
+      else itensSaida.push({ codigo: p.codigo, produto: p.produto, categoria: p.categoria, unidade: p.unidade, quantidade: qtd });
+      renderItensSaida();
+      return true;
+    }
+
+    function renderItensSaida() {
+      const n = itensSaida.length;
+      document.querySelectorAll(".contSai").forEach(el => el.textContent = n);
+      $("listaItensSaida").innerHTML = n ? `
+        <div class="hidden overflow-x-auto lg:block"><table class="tabela"><thead><tr><th>Código</th><th>Produto</th><th>Categoria</th><th class="text-center">Quantidade</th><th>Unidade</th><th class="text-right">Saldo</th><th class="text-center">Ações</th></tr></thead><tbody>
+          ${itensSaida.map((it, i) => { const e = estoqueDe(it.codigo); return `<tr><td class="cod">${esc(it.codigo)}</td><td class="font-medium">${esc(it.produto)}</td><td class="text-xs text-slate-500">${esc(it.categoria || "-")}</td>
+            <td class="text-center">${stepper("saida", i, it.quantidade, true)}</td><td>${esc(it.unidade)}</td><td class="text-right text-xs text-slate-500">${num(e ? e.saldoAtual : 0)}</td><td class="text-center">${botaoRemover("saida", i)}</td></tr>`; }).join("")}
+        </tbody></table></div>
+        <div class="divide-y divide-slate-100 lg:hidden">${itensSaida.map((it, i) => cardItem("saida", it, i)).join("")}
+          <div class="px-4 py-3 text-right"><button type="button" onclick="limparTudoSaida()" class="text-xs font-semibold text-red-600">Descartar todos os itens</button></div></div>`
+        : vazioItens("Nenhum produto na requisição ainda.", "saida");
+      icones();
+    }
+
+    function limparSaida() {
+      ["saiSecretaria", "saiRequisicao", "saiSolicitante", "saiObservacao", "saiBusca", "saiCodigo", "saiSaldo", "saiQtd"].forEach(id => $(id).value = "");
+      itensSaida = []; renderItensSaida(); atualizarAvisoSaida();
+    }
+    async function limparTudoSaida() {
+      if (itensSaida.length) {
+        const r = await Alerta.fire({ icon: "question", title: "Limpar a requisição?", text: `Os ${itensSaida.length} item(ns) da lista serão descartados.`, showCancelButton: true, confirmButtonText: "Limpar", cancelButtonText: "Cancelar", confirmButtonColor: "#dc2626" });
+        if (!r.isConfirmed) return;
+      }
+      limparSaida();
+    }
+
+    // ---------- Lista de itens (comum a entrada e saída) ----------
+    function listaItens(tipo) { return tipo === "entrada" ? itensEntrada : itensSaida; }
+    function renderItens(tipo) { if (tipo === "entrada") renderItensEntrada(); else renderItensSaida(); }
+
+    function stepper(tipo, i, q, compacto) {
+      const b = compacto ? "h-8 w-8 text-lg" : "h-11 w-11 text-2xl";
+      return `<div class="inline-flex items-center gap-1.5">
+        <button type="button" onclick="alterarQtdItem('${tipo}',${i},-1)" class="${b} flex items-center justify-center rounded-xl border border-slate-200 bg-white font-bold text-slate-700 active:bg-slate-100">−</button>
+        <button type="button" onclick="editarQtdItem('${tipo}',${i})" title="Digitar quantidade" class="min-w-[3rem] rounded-lg px-1 text-center ${compacto ? "text-base" : "text-2xl"} font-black text-slate-900 underline decoration-slate-300 decoration-dotted underline-offset-4">${num(q)}</button>
+        <button type="button" onclick="alterarQtdItem('${tipo}',${i},1)" class="${b} flex items-center justify-center rounded-xl bg-emerald-600 font-bold text-white active:bg-emerald-700">+</button></div>`;
+    }
+    function botaoRemover(tipo, i) { return `<button type="button" onclick="removerItem('${tipo}',${i})" class="rounded-lg p-1.5 text-red-500 hover:bg-red-50" title="Remover"><i data-lucide="trash-2" class="h-4 w-4"></i></button>`; }
+
+    function cardItem(tipo, it, i) {
+      const e = estoqueDe(it.codigo);
+      const extra = tipo === "entrada"
+        ? `<p class="mt-1 text-sm text-slate-600">${brl(it.valorUnitario)} cada · <b class="text-slate-900">${brl(it.quantidade * it.valorUnitario)}</b></p>`
+        : `<p class="mt-1 text-xs text-slate-500">Saldo em estoque: <b class="text-slate-700">${num(e ? e.saldoAtual : 0)}</b></p>`;
+      return `<div class="flex items-center gap-3 px-4 py-4">
+        <div class="min-w-0 flex-1"><p class="text-[15px] font-bold leading-snug text-slate-900">${esc(it.produto)}</p>
+          <p class="mt-0.5 text-xs text-slate-500"><span class="cod">${esc(it.codigo)}</span> · ${esc(it.unidade)}</p>${extra}</div>
+        <div class="flex shrink-0 flex-col items-end gap-2">${stepper(tipo, i, it.quantidade)}
+          <button type="button" onclick="removerItem('${tipo}',${i})" class="flex items-center gap-1 text-xs font-semibold text-red-600"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Remover</button></div></div>`;
+    }
+
+    function vazioItens(txt, tipo) {
+      return `<div class="px-4 py-10 text-center"><i data-lucide="scan-barcode" class="mx-auto mb-2 h-8 w-8 text-slate-300"></i>
+        <p class="text-sm text-slate-400">${txt}</p>
+        <button type="button" onclick="abrirLeitor('${tipo}')" class="btn btn-sec mt-3"><i data-lucide="scan-barcode" class="h-4 w-4"></i> Ler código de barras</button></div>`;
+    }
+
+    function alterarQtdItem(tipo, i, delta) { const it = listaItens(tipo)[i]; if (it) definirQtdItem(tipo, i, arred3(it.quantidade + delta)); }
+    function definirQtdItem(tipo, i, nova) {
+      const it = listaItens(tipo)[i]; if (!it) return;
+      if (!(nova > 0)) { removerItem(tipo, i); return; }
+      if (tipo === "saida") {
+        const e = estoqueDe(it.codigo), saldo = e ? e.saldoAtual : 0;
+        if (nova > saldo + 1e-9) { Toast.fire({ icon: "warning", title: `Saldo disponível: ${num(saldo)} ${it.unidade}` }); return; }
+      }
+      it.quantidade = nova; renderItens(tipo);
+    }
+    async function editarQtdItem(tipo, i) {
+      const it = listaItens(tipo)[i]; if (!it) return;
+      const r = await Alerta.fire({ title: it.produto, input: "number", inputValue: it.quantidade, inputLabel: `Quantidade (${it.unidade})`, inputAttributes: { min: "0", step: "any", inputmode: "decimal" }, showCancelButton: true, confirmButtonText: "Salvar", cancelButtonText: "Cancelar" });
+      if (r.isConfirmed) definirQtdItem(tipo, i, arred3(Number(String(r.value).replace(",", "."))));
+    }
+    async function removerItem(tipo, i) {
+      const it = listaItens(tipo)[i]; if (!it) return;
+      const r = await Alerta.fire({ icon: "question", title: "Remover item?", text: it.produto, showCancelButton: true, confirmButtonText: "Remover", cancelButtonText: "Manter", confirmButtonColor: "#dc2626" });
+      if (!r.isConfirmed) return;
+      listaItens(tipo).splice(i, 1); renderItens(tipo);
+    }
+
+    function diasDesde(ts) {
+      if (!ts) return "";
+      const d = new Date(ts), h = new Date();
+      const n = Math.round((new Date(h.getFullYear(), h.getMonth(), h.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      if (n <= 0) return " — hoje"; return ` — há ${n} ${n === 1 ? "dia" : "dias"}`;
+    }
+    function dataSemana(s) {
+      if (!s.ts) return esc(s.data);
+      return `${esc(s.data)} (${new Date(s.ts).toLocaleDateString("pt-BR", { weekday: "long" })})`;
+    }
+    function ultimaSaida(cod, secretaria) {
+      const c = String(cod).toUpperCase(), sec = norm(secretaria);
+      return DADOS.saidas.find(s => String(s.codigo).toUpperCase() === c && (!sec || norm(s.secretaria) === sec));
+    }
+    function atualizarAvisoSaida() {
+      const box = $("avisoSaida"), cod = val("saiCodigo");
+      if (!cod) { box.classList.add("hidden"); box.classList.remove("flex"); return; }
+      const g = ultimaSaida(cod, "");
+      let html = "";
+      if (!g) html = "Este produto ainda não foi solicitado em nenhum pedido anterior.";
+      else {
+        html = `<div class="font-bold">Último pedido: ${dataSemana(g)}${diasDesde(g.ts)}</div><div>${num(g.quantidade)} ${esc(g.unidade)} para ${esc(g.secretaria)} (solicitante: ${esc(g.solicitante)})</div>`;
+        const sec = val("saiSecretaria").trim();
+        if (sec) {
+          const s = ultimaSaida(cod, sec);
+          if (s && s !== g) html += `<div class="pt-1">Para ${esc(sec.toUpperCase())}: ${dataSemana(s)}${diasDesde(s.ts)} — ${num(s.quantidade)} ${esc(s.unidade)}</div>`;
+          else if (!s) html += `<div class="pt-1">${esc(sec.toUpperCase())} ainda não solicitou este produto.</div>`;
+        }
+      }
+      $("avisoSaidaTexto").innerHTML = html;
+      box.classList.remove("hidden"); box.classList.add("flex");
+    }
+
+    async function finalizarSaida() {
+      const dg = { secretaria: val("saiSecretaria").trim(), requisicao: val("saiRequisicao").trim(), solicitante: val("saiSolicitante").trim(), observacao: val("saiObservacao").trim() };
+      if (!itensSaida.length) { Alerta.fire({ icon: "warning", title: "Requisição vazia", text: "Leia o código de barras ou adicione pelo menos um produto." }); return; }
+      const falta = [["saiSecretaria", "Secretaria"], ["saiRequisicao", "Nº da requisição"], ["saiSolicitante", "Solicitante"]].filter(([id]) => !val(id).trim());
+      if (falta.length) {
+        await Alerta.fire({ icon: "warning", title: "Preencha os dados da requisição", text: "Faltando: " + falta.map(f => f[1]).join(", ") + "." });
+        const el = $(falta[0][0]); el.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el.focus(), 350);
+        return;
+      }
+      const c = await Alerta.fire({ icon: "question", title: "Confirmar a baixa?", html: `<b>${esc(dg.secretaria.toUpperCase())}</b><br>${itensSaida.length} item(ns) · Solicitante: ${esc(dg.solicitante.toUpperCase())}`, showCancelButton: true, confirmButtonText: "Confirmar saída", cancelButtonText: "Revisar" });
+      if (!c.isConfirmed) return;
+      botaoCarregando("btnFinalizarSaida", true, "Registrando..."); botaoCarregando("btnFinalizarSaidaMob", true, "Registrando...");
+      try {
+        const r = await apiS("registrarSaidaLote", dg, itensSaida);
+        const comprovante = { data: r.dataHora, requisicao: dg.requisicao.toUpperCase(), secretaria: dg.secretaria.toUpperCase(), solicitante: dg.solicitante.toUpperCase(), observacao: dg.observacao.toUpperCase(), itens: itensSaida.slice() };
+        limparSaida();
+        carregarSistema();
+        const r2 = await Alerta.fire({ icon: "success", title: "Saída registrada!", html: `<p class="text-sm">${comprovante.itens.length} item(ns) para <b>${esc(comprovante.secretaria)}</b>.</p>`, showDenyButton: true, confirmButtonText: "Imprimir comprovante / PDF", denyButtonText: "Fechar" });
+        if (r2.isConfirmed) imprimirComprovanteSaida(comprovante);
+      } catch (err) { tratarErro(err); }
+      finally { botaoCarregando("btnFinalizarSaida", false); botaoCarregando("btnFinalizarSaidaMob", false); renderItensSaida(); }
+    }
+
+    // ================== CONSULTA DE SAÍDAS ==================
+    function agruparSaidas(lista) {
+      const mapa = new Map();
+      lista.forEach(s => {
+        const k = [s.data, s.requisicao, s.secretaria, s.solicitante].join("|");
+        if (!mapa.has(k)) mapa.set(k, { data: s.data, ts: s.ts, requisicao: s.requisicao, secretaria: s.secretaria, solicitante: s.solicitante, observacao: s.observacao, itens: [] });
+        mapa.get(k).itens.push(s);
+      });
+      return [...mapa.values()];
+    }
+
+    function renderConsultaSaidas() {
+      const fSec = norm(val("csSecretaria")), fSol = norm(val("csSolicitante")), fProd = norm(val("csProduto")), fReq = norm(val("csRequisicao"));
+      const de = val("csDe"), ate = val("csAte");
+      let pedidos = agruparSaidas(DADOS.saidas.filter(s => noPeriodo(s.ts, de, ate))).filter(p =>
+        (!fSec || norm(p.secretaria).includes(fSec)) && (!fSol || norm(p.solicitante).includes(fSol)) && (!fReq || norm(p.requisicao).includes(fReq)));
+      if (fProd) pedidos = pedidos.map(p => ({ ...p, itens: p.itens.filter(i => norm(i.produto).includes(fProd) || norm(i.codigo).includes(fProd)) })).filter(p => p.itens.length);
+      consultaSaidasAtual = pedidos;
+
+      if (!pedidos.length) { $("csResumo").textContent = ""; $("csResultados").innerHTML = `<div class="card vazio">Nenhum pedido encontrado para os filtros informados.</div>`; return; }
+      const LIM = 100;
+      $("csResumo").textContent = `${pedidos.length} pedido(s) encontrado(s)` + (pedidos.length > LIM ? ` — exibindo os ${LIM} mais recentes (a impressão inclui todos).` : ".");
+      $("csResultados").innerHTML = pedidos.slice(0, LIM).map((p, idx) => `
+        <div class="card overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3">
+            <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-600">
+              <span><i data-lucide="calendar" class="mr-1 inline h-3.5 w-3.5"></i><b>${dataSemana(p)}</b></span>
+              <span><b>Req.:</b> ${esc(p.requisicao || "-")}</span><span><b>Setor:</b> ${esc(p.secretaria || "-")}</span><span><b>Solicitante:</b> ${esc(p.solicitante || "-")}</span>
+            </div>
+            <button onclick="imprimirComprovanteSaida(consultaSaidasAtual[${idx}])" class="btn btn-sec btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Reimprimir comprovante</button>
+          </div>
+          <div class="overflow-x-auto"><table class="tabela"><thead><tr><th>Código</th><th>Produto</th><th>Categoria</th><th class="text-right">Qtd</th></tr></thead><tbody>
+            ${p.itens.map(i => `<tr><td class="cod">${esc(i.codigo)}</td><td>${esc(i.produto)}</td><td class="text-xs text-slate-500">${esc(i.categoria || "-")}</td><td class="whitespace-nowrap text-right font-semibold">${num(i.quantidade)} ${esc(i.unidade)}</td></tr>`).join("")}
+          </tbody></table></div>
+          ${p.observacao ? `<p class="border-t border-slate-100 px-5 py-2 text-xs text-slate-500"><b>Obs.:</b> ${esc(p.observacao)}</p>` : ""}
+        </div>`).join("");
+      icones();
+    }
+
+    // ================== CONSULTA DE ENTRADAS ==================
+    function renderConsultaEntradas() {
+      const fp = norm(val("ceProduto")), ff = norm(val("ceFornecedor")), fn = norm(val("ceNF"));
+      const lista = DADOS.entradas.filter(e => noPeriodo(e.ts, val("ceDe"), val("ceAte")) &&
+        (!fp || norm(e.produto).includes(fp) || norm(e.codigo).includes(fp)) && (!ff || norm(e.fornecedor).includes(ff)) && (!fn || norm(e.notaFiscal).includes(fn)));
+      consultaEntradasAtual = lista;
+      const total = lista.reduce((s, e) => s + (Number(e.valorTotal) || 0), 0);
+      $("ceResumo").innerHTML = `<b>${num(lista.length)}</b> lançamento(s) · Valor total: <b class="text-slate-900">${brl(total)}</b>`;
+      $("tbConsultaEntradas").innerHTML = lista.length ? lista.slice(0, 300).map(e => `<tr>
+        <td class="whitespace-nowrap">${esc(e.data)}</td><td class="cod">${esc(e.codigo)}</td><td>${esc(e.produto)}</td>
+        <td class="whitespace-nowrap text-right font-semibold">${num(e.quantidade)} ${esc(e.unidade)}</td><td>${esc(e.notaFiscal)}</td><td>${esc(e.fornecedor)}</td>
+        <td class="whitespace-nowrap text-right font-mono">${brl(e.valorUnitario)}</td><td class="whitespace-nowrap text-right font-mono font-semibold">${brl(e.valorTotal)}</td></tr>`).join("") : linhaVazia(8);
+    }
+
+    // ================== ESTOQUE ==================
+    function renderEstoque() {
+      const b = norm(val("estBusca")), cat = val("estCategoria"), sit = val("estSituacao");
+      const lista = DADOS.estoque.filter(e => (!b || norm(e.produto).includes(b) || norm(e.codigo).includes(b)) && (!cat || e.categoria === cat) &&
+        (!sit || (sit === "REPOR" ? e.situacao === "REPOR ESTOQUE" : e.situacao === "OK")));
+      estoqueAtualFiltrado = lista;
+      const nRepor = lista.filter(e => e.situacao === "REPOR ESTOQUE").length;
+      $("estResumo").textContent = `${lista.length} produto(s) · ${nRepor} para repor`;
+      $("tbEstoque").innerHTML = lista.length ? lista.map(e => `<tr>
+        <td class="cod">${esc(e.codigo)}</td><td><p class="font-medium text-slate-900">${esc(e.produto)}</p><p class="text-[11px] text-slate-400">${esc(e.categoria)}</p></td>
+        <td class="text-xs">${esc(e.unidade)}</td><td class="text-right">${num(e.totalEntradas)}</td><td class="text-right">${num(e.totalSaidas)}</td>
+        <td class="text-right font-bold text-slate-900">${num(e.saldoAtual)}</td><td title="Saldo ${num(e.saldoAtual)} de ${num(e.baseUltimaEntrada)} na última entrada · alerta ${e.porcentagemAlerta}%">${barra(e.percentualRestante, e.porcentagemAlerta)}</td>
+        <td>${chipSituacao(e.situacao)}</td></tr>`).join("") : linhaVazia(8);
+    }
+
+    // ================== RELAÇÃO DE COMPRAS ==================
+    const CAB_COMPRAS = [["codigo", "Código"], ["produto", "Produto"], ["unidade", "Unid."], ["saldoAtual", "Saldo"], [null, "Última compra"], ["ultimaEntradaQtd", "Qtd. últ. compra"], ["percentualRestante", "Restante"], [null, "Qtd. a comprar"]];
+
+    function ordenarCompras(col) { if (ordemCompras.col === col) ordemCompras.dir *= -1; else ordemCompras = { col, dir: 1 }; renderCompras(); }
+
+    function listaComprasFiltrada() {
+      const limTxt = val("comLimite"), lim = limTxt === "" ? null : Number(limTxt), cat = val("comCategoria");
+      let lista = DADOS.estoque.filter(e => (lim !== null ? e.percentualRestante <= lim : e.situacao === "REPOR ESTOQUE") && (!cat || e.categoria === cat));
+      if (ordemCompras.col) {
+        const c = ordemCompras.col, d = ordemCompras.dir;
+        lista = lista.slice().sort((a, b) => typeof a[c] === "number" ? (a[c] - b[c]) * d : String(a[c]).localeCompare(String(b[c]), "pt-BR", { numeric: true }) * d);
+      }
+      return lista;
+    }
+
+    function renderCompras() {
+      $("cabCompras").innerHTML = CAB_COMPRAS.map(([c, t]) => c
+        ? `<th class="cursor-pointer select-none hover:text-emerald-700" onclick="ordenarCompras('${c}')">${t} <span class="text-emerald-600">${ordemCompras.col === c ? (ordemCompras.dir === 1 ? "▲" : "▼") : ""}</span></th>`
+        : `<th>${t}</th>`).join("");
+      const lista = listaComprasFiltrada();
+      listaComprasAtual = lista;
+      const nPreench = lista.filter(e => Number(qtdCompra[e.codigo]) > 0).length;
+      $("comResumo").textContent = `${lista.length} produto(s) na relação · ${nPreench} com quantidade informada · ${itensAvulsos.length} avulso(s)`;
+      $("tbCompras").innerHTML = lista.length ? lista.map(e => `<tr>
+        <td class="cod">${esc(e.codigo)}</td><td><p class="font-medium text-slate-900">${esc(e.produto)}</p><p class="text-[11px] text-slate-400">${esc(e.categoria)}</p></td>
+        <td class="text-xs">${esc(e.unidade)}</td><td class="font-bold">${num(e.saldoAtual)}</td>
+        <td class="text-xs"><p class="font-semibold text-slate-800">${esc(e.ultimaEntradaData || "-")}</p><p class="text-slate-400">${esc(e.ultimaEntradaFornecedor || "Sem entrada registrada")}</p></td>
+        <td class="text-right">${num(e.ultimaEntradaQtd)}</td><td class="min-w-[140px]">${barra(e.percentualRestante, e.porcentagemAlerta)}</td>
+        <td><input type="number" min="0" step="1" value="${qtdCompra[e.codigo] !== undefined ? esc(qtdCompra[e.codigo]) : ""}" placeholder="0" data-cod="${esc(e.codigo)}" oninput="qtdCompra[this.dataset.cod]=this.value" class="w-24 rounded-lg border border-amber-300 bg-amber-50/50 px-2 py-1.5 text-right text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"></td></tr>`).join("")
+        : linhaVazia(8, "Nenhum produto atingiu o percentual de alerta.");
+      renderAvulsos();
+    }
+
+    function renderAvulsos() {
+      $("listaAvulsos").innerHTML = itensAvulsos.map((a, i) => `<li class="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5">
+        <span><b>${esc(a.produto)}</b> — ${num(a.quantidade)} ${esc(a.unidade)}</span>
+        <button onclick="itensAvulsos.splice(${i},1); renderCompras();" class="text-xs font-semibold text-red-600 hover:underline">Remover</button></li>`).join("");
+    }
+
+    function adicionarAvulso() {
+      const produto = val("avProduto").trim(), unidade = val("avUnidade").trim() || "UNIDADE", qtd = Number(val("avQtd"));
+      if (!produto || !(qtd > 0)) { Alerta.fire({ icon: "warning", title: "Atenção", text: "Informe o produto e uma quantidade maior que zero." }); return; }
+      itensAvulsos.push({ produto: produto.toUpperCase(), unidade: unidade.toUpperCase(), quantidade: qtd });
+      ["avProduto", "avUnidade", "avQtd"].forEach(id => $(id).value = "");
+      renderCompras();
+    }
+
+    function itensDoPedidoCompra() {
+      const itens = listaComprasAtual.map(e => ({ codigo: e.codigo, produto: e.produto, categoria: e.categoria, unidade: e.unidade, saldoAtual: e.saldoAtual, sugerido: e.sugestaoCompra, quantidade: Number(qtdCompra[e.codigo]) || 0 })).filter(i => i.quantidade > 0);
+      itensAvulsos.forEach(a => itens.push({ codigo: "AVULSO", produto: a.produto, categoria: "", unidade: a.unidade, saldoAtual: 0, sugerido: 0, quantidade: a.quantidade }));
+      return itens;
+    }
+
+    async function gerarPedidoCompras() {
+      const itens = itensDoPedidoCompra();
+      if (!itens.length) { Alerta.fire({ icon: "warning", title: "Pedido vazio", text: "Informe a quantidade a comprar de pelo menos um item (ou adicione um produto não cadastrado)." }); return; }
+      const r = await Alerta.fire({ title: "Gerar pedido de compras?", text: `${itens.length} item(ns) serão registrados.`, input: "text", inputLabel: "Observação (opcional)", showCancelButton: true, confirmButtonText: "Gerar pedido", cancelButtonText: "Cancelar" });
+      if (!r.isConfirmed) return;
+      const obs = (r.value || "").toUpperCase();
+      Alerta.fire({ title: "Registrando pedido...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await apiS("registrarPedidoCompra", itens, obs);
+        qtdCompra = {}; itensAvulsos = [];
+        await carregarSistema();
+        const r2 = await Alerta.fire({ icon: "success", title: `Pedido ${res.numero} registrado!`, text: "Salvo na aba Pedidos_Compra.", showDenyButton: true, confirmButtonText: "Imprimir pedido / PDF", denyButtonText: "Fechar" });
+        if (r2.isConfirmed) imprimirPedidoCompra({ numero: res.numero, data: res.data, observacao: obs, itens });
+      } catch (err) { tratarErro(err); }
+    }
+
+    // ================== HISTÓRICO DE PEDIDOS DE COMPRA ==================
+    function renderHistoricoCompras() {
+      const fn = norm(val("hcNumero")), fp = norm(val("hcProduto"));
+      historicoFiltrado = (DADOS.pedidosCompra || []).filter(p => noPeriodo(p.ts, val("hcDe"), val("hcAte")) && (!fn || norm(p.numero).includes(fn)) &&
+        (!fp || p.itens.some(i => norm(i.produto).includes(fp) || norm(i.codigo).includes(fp))));
+      $("hcResumo").textContent = `${historicoFiltrado.length} pedido(s) de compra`;
+      $("hcResultados").innerHTML = historicoFiltrado.length ? historicoFiltrado.map((p, idx) => `
+        <div class="card overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600"><span class="font-mono text-sm font-bold text-slate-900">${esc(p.numero)}</span><span><b>Data:</b> ${esc(p.data)}</span><span><b>Itens:</b> ${p.itens.length}</span>${p.observacao ? `<span><b>Obs.:</b> ${esc(p.observacao)}</span>` : ""}</div>
+            <button onclick="imprimirPedidoCompra(historicoFiltrado[${idx}])" class="btn btn-sec btn-sm"><i data-lucide="printer" class="h-3.5 w-3.5"></i> Reimprimir pedido</button>
+          </div>
+          <div class="overflow-x-auto"><table class="tabela"><thead><tr><th>Código</th><th>Produto</th><th>Unid.</th><th class="text-right">Solicitado</th></tr></thead><tbody>
+            ${p.itens.map(i => `<tr><td class="cod">${esc(i.codigo)}</td><td>${esc(i.produto)}</td><td class="text-xs">${esc(i.unidade)}</td><td class="text-right font-bold">${num(i.quantidade)}</td></tr>`).join("")}
+          </tbody></table></div></div>`).join("") : `<div class="card vazio">Nenhum pedido de compra encontrado.</div>`;
+      icones();
+    }
+
+    // ================== PRODUTOS ==================
+    function renderProdutos() {
+      const b = norm(val("prBusca")), cat = val("prCategoria"), sec = val("prSecretaria"), at = val("prAtivo");
+      produtosFiltrados = DADOS.produtos.filter(p => (!b || norm(p.produto).includes(b) || norm(p.codigo).includes(b)) && (!cat || p.categoria === cat) && (!sec || p.secretaria === sec) && (!at || p.ativo === at));
+      $("prResumo").textContent = `${produtosFiltrados.length} produto(s)`;
+      $("tbProdutos").innerHTML = produtosFiltrados.length ? produtosFiltrados.map(p => `<tr>
+        <td class="cod">${esc(p.codigo)}</td><td class="font-medium text-slate-900">${esc(p.produto)}</td>
+        <td class="whitespace-nowrap">${p.codigoBarras ? `<span class="font-mono text-xs text-slate-600">${esc(p.codigoBarras)}</span>` : ""}<button data-cod="${esc(p.codigo)}" onclick="abrirLeitor('vincular', { produto: produtoDe(this.dataset.cod) })" title="Ler código de barras com a câmera" class="ml-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"><i data-lucide="scan-barcode" class="h-3.5 w-3.5"></i>${p.codigoBarras ? "Trocar" : "Vincular"}</button></td><td class="text-xs">${esc(p.unidade)}</td>
+        <td class="text-xs">${esc(p.categoria)}</td><td class="text-xs">${esc(p.secretaria)}</td><td class="text-right">${num(p.estoqueMinimo)}</td>
+        <td class="text-right font-semibold text-amber-600">${num(p.porcentagemAlerta)}%</td>
+        <td>${p.ativo === "SIM" ? '<span class="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">Ativo</span>' : '<span class="chip bg-slate-100 text-slate-500">Inativo</span>'}</td></tr>`).join("") : linhaVazia(9);
+      icones();
+    }
+
+    function proximoCodigoProduto() {
+      let max = 0;
+      DADOS.produtos.forEach(p => { const m = String(p.codigo).match(/^P(\d+)$/i); if (m && +m[1] > max) max = +m[1]; });
+      return "P" + String(max + 1).padStart(3, "0");
+    }
+
+    function preencherSelectSecretariasProduto(selecionada) {
+      const secs = DADOS.secretarias.filter(s => s.ativo === "SIM");
+      $("mpSecretaria").innerHTML = `<option value="">Selecione a secretaria...</option>` +
+        secs.map(s => `<option value="${esc(s.secretaria)}">${esc(s.secretaria)}</option>`).join("") +
+        `<option value="__nova__">+ Cadastrar nova secretaria...</option>`;
+      if (selecionada) $("mpSecretaria").value = selecionada;
+    }
+
+    let produtoOrigemEntrada = false, callbackProduto = null;
+    function abrirModalProduto(nomeInicial, origemEntrada, barras) {
+      produtoOrigemEntrada = !!origemEntrada; callbackProduto = null;
+      document.querySelectorAll(".sugestoes").forEach(s => s.classList.add("hidden"));
+      let nome = String(nomeInicial || "").trim();
+      if (!barras && /^\d{8,14}$/.test(nome)) { barras = nome; nome = ""; }
+      $("mpCodigo").textContent = proximoCodigoProduto();
+      $("mpNome").value = nome.toUpperCase();
+      $("mpBarras").value = barras || "";
+      ["mpUnidade", "mpCategoria", "mpObs"].forEach(id => $(id).value = "");
+      $("mpMinimo").value = 0; $("mpAlerta").value = 15;
+      preencherSelectSecretariasProduto(DADOS.secretarias.some(s => s.secretaria === "PREFEITURA" && s.ativo === "SIM") ? "PREFEITURA" : "");
+      verificarDuplicado();
+      abrirModal("modalProduto");
+      setTimeout(() => $("mpNome").focus(), 50);
+    }
+
+    function verificarDuplicado() {
+      const n = norm($("mpNome").value), cb = normBarras(val("mpBarras")), aviso = $("mpDuplicado");
+      let msg = "";
+      const dup = n ? DADOS.produtos.find(p => norm(p.produto) === n) : null;
+      if (dup) msg = `Já existe: ${dup.codigo} — ${dup.produto}`;
+      else if (cb) {
+        const d2 = DADOS.produtos.find(p => p.codigoBarras && normBarras(p.codigoBarras) === cb);
+        if (d2) msg = `Código de barras já usado por ${d2.codigo} — ${d2.produto}`;
+      }
+      aviso.classList.toggle("hidden", !msg);
+      aviso.textContent = msg;
+      return msg;
+    }
+
+    function selecionarSecretariaProduto(s) { preencherSelectSecretariasProduto(s.secretaria); }
+
+    async function salvarProduto(e) {
+      e.preventDefault();
+      if (verificarDuplicado()) { Alerta.fire({ icon: "warning", title: "Produto já cadastrado", text: $("mpDuplicado").textContent }); return; }
+      const dados = { produto: val("mpNome").trim(), unidade: val("mpUnidade").trim(), categoria: val("mpCategoria").trim(), secretaria: val("mpSecretaria"), estoqueMinimo: Number(val("mpMinimo")) || 0, porcentagemAlerta: Number(val("mpAlerta")) || 15, observacao: val("mpObs").trim(), codigoBarras: val("mpBarras").trim() };
+      if (!dados.secretaria || dados.secretaria === "__nova__") { Alerta.fire({ icon: "warning", title: "Selecione a secretaria" }); return; }
+      botaoCarregando("btnSalvarProduto", true);
+      try {
+        const r = await apiS("cadastrarNovoProduto", dados);
+        const cb = callbackProduto; callbackProduto = null;
+        fecharModal("modalProduto");
+        Toast.fire({ icon: "success", title: r.mensagem });
+        await carregarSistema();
+        if (cb) cb(r.codigo);
+        else if (produtoOrigemEntrada) { irPara("entrada"); selecionarProduto("entrada", r.codigo); }
+      } catch (err) { tratarErro(err); }
+      finally { botaoCarregando("btnSalvarProduto", false); }
+    }
+
+    // ================== SECRETARIAS ==================
+    function renderSecretarias() {
+      const b = norm(val("secBusca"));
+      const lista = DADOS.secretarias.filter(s => !b || norm(s.secretaria).includes(b));
+      $("tbSecretarias").innerHTML = lista.length ? lista.map(s => `<tr>
+        <td class="cod">${esc(s.codigo)}</td><td class="font-medium text-slate-900">${esc(s.secretaria)}</td><td class="text-xs">${esc(s.responsavel || "-")}</td><td class="text-xs">${esc(s.contato || "-")}</td>
+        <td>${s.ativo === "SIM" ? '<span class="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">Ativa</span>' : '<span class="chip bg-slate-100 text-slate-500">Inativa</span>'}</td>
+        <td class="text-center"><button data-cod="${esc(s.codigo)}" onclick="alternarSecretaria(this.dataset.cod, ${s.ativo !== "SIM"})" class="btn btn-sec btn-sm">${s.ativo === "SIM" ? "Desativar" : "Ativar"}</button></td></tr>`).join("")
+        : linhaVazia(6, "Nenhuma secretaria cadastrada.");
+    }
+
+    async function alternarSecretaria(cod, ativar) {
+      try { await apiS("alterarStatusSecretaria", cod, ativar); await carregarSistema(); Toast.fire({ icon: "success", title: ativar ? "Secretaria ativada" : "Secretaria desativada" }); }
+      catch (err) { tratarErro(err); }
+    }
+
+    async function salvarSecretariaPagina(e) {
+      e.preventDefault();
+      botaoCarregando("btnSalvarSecPag", true);
+      try {
+        const r = await apiS("cadastrarSecretaria", { secretaria: val("spNome"), responsavel: val("spResp"), contato: val("spContato") });
+        ["spNome", "spResp", "spContato"].forEach(id => $(id).value = "");
+        Toast.fire({ icon: "success", title: r.mensagem });
+        await carregarSistema();
+      } catch (err) { tratarErro(err); }
+      finally { botaoCarregando("btnSalvarSecPag", false); }
+    }
+
+    function abrirModalSecretaria(callback) {
+      callbackSecretaria = callback || null;
+      ["msNome", "msResp", "msContato"].forEach(id => $(id).value = "");
+      abrirModal("modalSecretaria");
+      setTimeout(() => $("msNome").focus(), 50);
+    }
+
+    async function salvarSecretariaModal(e) {
+      e.preventDefault();
+      botaoCarregando("btnSalvarSecModal", true);
+      try {
+        const r = await apiS("cadastrarSecretaria", { secretaria: val("msNome"), responsavel: val("msResp"), contato: val("msContato") });
+        DADOS.secretarias.push(r.secretaria);
+        DADOS.secretarias.sort((a, b) => a.secretaria.localeCompare(b.secretaria, "pt-BR"));
+        preencherListas();
+        fecharModal("modalSecretaria");
+        Toast.fire({ icon: "success", title: r.mensagem });
+        if (callbackSecretaria) callbackSecretaria(r.secretaria);
+        if (paginaAtual === "secretarias") renderSecretarias();
+      } catch (err) { tratarErro(err); }
+      finally { botaoCarregando("btnSalvarSecModal", false); }
+    }
+
+    // ================== MODAIS ==================
+    function abrirModal(id) { $(id).classList.remove("hidden"); $(id).classList.add("flex"); icones(); }
+    function fecharModal(id) { $(id).classList.add("hidden"); $(id).classList.remove("flex"); }
+
+    // ================== CONFIGURAÇÕES ==================
+    function enviarLogo(input) {
+      const f = input.files[0]; input.value = "";
+      if (!f) return;
+      if (!/^image\//.test(f.type)) { Alerta.fire({ icon: "warning", title: "Envie um arquivo de imagem" }); return; }
+      if (f.size > 2 * 1024 * 1024) { Alerta.fire({ icon: "warning", title: "Imagem muito grande", text: "O limite é 2 MB." }); return; }
+      const leitor = new FileReader();
+      leitor.onload = async () => {
+        Alerta.fire({ title: "Enviando logomarca...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try { const uri = await apiS("salvarLogo", String(leitor.result).split(",")[1], f.type, f.name); aplicarLogo(uri); Alerta.fire({ icon: "success", title: "Logomarca atualizada!" }); }
+        catch (err) { tratarErro(err); }
+      };
+      leitor.readAsDataURL(f);
+    }
+
+    async function removerLogoSistema() {
+      const r = await Alerta.fire({ icon: "question", title: "Remover a logomarca?", showCancelButton: true, confirmButtonText: "Remover", cancelButtonText: "Cancelar" });
+      if (!r.isConfirmed) return;
+      try { await apiS("removerLogo"); aplicarLogo(""); Toast.fire({ icon: "success", title: "Logomarca removida" }); } catch (err) { tratarErro(err); }
+    }
+
+    async function repararPlanilhaSistema() {
+      botaoCarregando("btnReparar", true, "Reparando...");
+      try { const r = await apiS("repararPlanilha"); await carregarSistema(); Alerta.fire({ icon: "success", title: "Pronto!", text: r.mensagem }); }
+      catch (err) { tratarErro(err); }
+      finally { botaoCarregando("btnReparar", false); }
+    }
+
+    // ================== LEITOR DE CÓDIGO DE BARRAS (câmera do celular) ==================
+    let leitor = null, leitorModo = null, leitorAlvo = null, leitorCallback = null, leitorProduto = null;
+    let leitorCodigoLido = "", leitorOcupado = false, lanternaLigada = false, leitorHistorico = [], audioCtx = null;
+    const TITULOS_LEITOR = { entrada: "Entrada por código de barras", saida: "Saída (baixa) por código", vincular: "Vincular código de barras", campo: "Ler código de barras" };
+
+    function ehToque() { try { return window.matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } }
+    // Normaliza: sem espaços, maiúsculo; códigos numéricos ignoram zeros à esquerda
+    function normBarras(s) { let t = String(s || "").trim().toUpperCase().replace(/\s+/g, ""); if (/^\d+$/.test(t)) t = t.replace(/^0+(?=\d)/, ""); return t; }
+    function produtoPorCodigoLido(txt) {
+      const n = normBarras(txt); if (!n) return null;
+      return DADOS.produtos.find(p => p.codigoBarras && normBarras(p.codigoBarras) === n)
+        || DADOS.produtos.find(p => String(p.codigo).trim().toUpperCase() === String(txt).trim().toUpperCase()) || null;
+    }
+    function formatosLeitura() {
+      const F = window.Html5QrcodeSupportedFormats; if (!F) return undefined;
+      return ["EAN_13", "EAN_8", "UPC_A", "UPC_E", "CODE_128", "CODE_39", "CODE_93", "ITF", "CODABAR", "QR_CODE"].map(k => F[k]).filter(v => v !== undefined);
+    }
+    function novoLeitor(id) {
+      return new Html5Qrcode(id, { formatsToSupport: formatosLeitura(), verbose: false, useBarCodeDetectorIfSupported: true, experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+    }
+    // Modo foto: usado quando o navegador bloqueia a câmera ao vivo (iPhone dentro do Apps Script)
+    let modoFoto = false;
+    try { modoFoto = localStorage.getItem("almox_modoFoto") === "1"; } catch (e) {}
+    function dentroDeIframe() { try { return window.self !== window.top; } catch (e) { return true; } }
+    function aplicarModoFoto() {
+      $("lmVideoWrap").classList.toggle("hidden", modoFoto);
+      $("lmModoFoto").classList.toggle("hidden", !modoFoto);
+      $("lmDica").classList.toggle("hidden", modoFoto);
+      $("lmBtnFotoPeq").classList.toggle("hidden", modoFoto);
+      if (modoFoto) $("lmErroCamera").classList.add("hidden");
+      const ext = $("lmAbrirExterno");
+      if (ext) { ext.classList.toggle("hidden", !(modoFoto && URL_APP_EXTERNO && dentroDeIframe())); if (URL_APP_EXTERNO) ext.href = URL_APP_EXTERNO; }
+      icones();
+    }
+    function ativarModoFoto(lembrar) {
+      modoFoto = true; prepararLeitorFoto();
+      if (lembrar) try { localStorage.setItem("almox_modoFoto", "1"); } catch (e) {}
+      aplicarModoFoto();
+    }
+    async function tentarCameraAoVivo() {
+      modoFoto = false; try { localStorage.removeItem("almox_modoFoto"); } catch (e) {}
+      aplicarModoFoto(); await iniciarCamera();
+    }
+    // Abre a câmera do celular (precisa ser chamado direto do toque do usuário)
+    function abrirSeletorFoto() { try { $("lmFotoGrande").click(); } catch (e) {} }
+    function lerProximo() { voltarCamera(); if (modoFoto) abrirSeletorFoto(); }
+
+    function leitorAberto() { return !$("modalLeitor").classList.contains("hidden"); }
+
+    async function abrirLeitor(modo, opc) {
+      opc = opc || {};
+      leitorModo = modo; leitorAlvo = opc.produto || null; leitorCallback = opc.callback || null; leitorHistorico = [];
+      $("lmTitulo").textContent = TITULOS_LEITOR[modo] || "Leitor";
+      $("lmBtnFecharTxt").textContent = (modo === "entrada" || modo === "saida") ? "Concluir" : "Fechar";
+      $("modalLeitor").style.zIndex = modo === "campo" ? 100 : 80;
+      $("lmCamposEntrada").classList.toggle("hidden", modo !== "entrada");
+      document.querySelectorAll(".sugestoes").forEach(s => s.classList.add("hidden"));
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      abrirModal("modalLeitor");
+      document.body.style.overflow = "hidden";
+      try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {} // libera o bip no iPhone
+      atualizarSubLeitor(); renderHistoricoLeitor();
+      if (opc.codigo) { mostrarEtapa("camera"); leitorOcupado = true; processarCodigoLido(opc.codigo); return; }
+      if (modoFoto) prepararLeitorFoto();
+      if (modoFoto && modo !== "campo") { voltarCamera(); abrirSeletorFoto(); return; }
+      await voltarCamera();
+    }
+
+    function mostrarEtapa(etapa) {
+      $("lmEtapaCamera").classList.toggle("hidden", etapa !== "camera");
+      $("lmEtapaProduto").classList.toggle("hidden", etapa !== "produto");
+      $("lmEtapaNaoEncontrado").classList.toggle("hidden", etapa !== "nao");
+      $("lmRodape").classList.toggle("hidden", etapa !== "produto");
+      $("lmRodapeNE").classList.toggle("hidden", etapa !== "nao");
+      $("lmCorpo").scrollTop = 0;
+      icones();
+    }
+
+    function atualizarSubLeitor() {
+      let t = "";
+      if (leitorModo === "entrada") t = `${itensEntrada.length} item(ns) na nota` + (val("entNF") ? ` · NF ${val("entNF")}` : "");
+      else if (leitorModo === "saida") t = `${itensSaida.length} item(ns) na requisição` + (val("saiSecretaria") ? ` · ${val("saiSecretaria").toUpperCase()}` : "");
+      else if (leitorModo === "vincular" && leitorAlvo) t = `${leitorAlvo.codigo} — ${leitorAlvo.produto}`;
+      $("lmSub").textContent = t;
+    }
+
+    function renderHistoricoLeitor() {
+      $("lmUltimos").innerHTML = leitorHistorico.length
+        ? `<p class="pt-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">Adicionados agora</p>` + leitorHistorico.slice(0, 4).map(h =>
+          `<div class="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm"><i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-400"></i><span class="min-w-0 flex-1 truncate">${esc(h.produto)}</span><b class="whitespace-nowrap">${num(h.q)} ${esc(h.unidade)}</b></div>`).join("")
+        : "";
+      icones();
+    }
+
+    // ---------- Câmera ao vivo (lê sozinho ao apontar) ----------
+    // Vídeo próprio + ZXing C++ (WebAssembly): analisa ~10 quadros por segundo e lê o código
+    // assim que ele entra na mira. Funciona em iPhone e Android quando a página NÃO está
+    // dentro da moldura do Google (ver URL_APP_EXTERNO / URL_API).
+    let camStream = null, camLoop = false, camPausada = false, camCanvas = null, camDetector = null;
+    let ultimoCodigoLido = "", ultimoCodigoTs = 0;
+
+    async function voltarCamera() {
+      leitorProduto = null; leitorCodigoLido = ""; leitorOcupado = false;
+      ultimoCodigoTs = Date.now();   // evita reler na hora o mesmo produto que ainda está na frente da câmera
+      $("lmDigitado").value = "";
+      $("lmMira").classList.remove("lm-ok");
+      mostrarEtapa("camera");
+      await iniciarCamera();
+    }
+
+    function erroCamera(msg) { const el = $("lmErroCamera"); el.innerHTML = msg; el.classList.remove("hidden"); }
+
+    async function iniciarCamera() {
+      $("lmErroCamera").classList.add("hidden");
+      aplicarModoFoto();
+      if (modoFoto) return;
+      prepararLeitorFoto();
+      if (camStream) { camPausada = false; try { await $("lmVideo").play(); } catch (e) {} if (!camLoop) { camLoop = true; agendarLeitura(); } return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ativarModoFoto(false); return; }
+      $("lmCarregandoCam").classList.remove("hidden");
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        if (!leitorAberto()) { pararCamera(); return; }
+        const v = $("lmVideo");
+        v.setAttribute("playsinline", ""); v.muted = true; v.srcObject = camStream;
+        await v.play();
+        $("lmCarregandoCam").classList.add("hidden");
+        const tr = camStream.getVideoTracks()[0];
+        let cap = {};
+        try { cap = tr.getCapabilities ? tr.getCapabilities() : {}; } catch (e) {}
+        try { if (cap.focusMode && cap.focusMode.indexOf("continuous") > -1) await tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
+        $("lmBtnLanterna").classList.toggle("hidden", !cap.torch);
+        camPausada = false; camLoop = true; agendarLeitura();
+      } catch (e) {
+        pararCamera();
+        $("lmCarregandoCam").classList.add("hidden");
+        const m = String(e && (e.name || e.message) ? (e.name + " " + e.message) : e);
+        if (/NotAllowed|NotSupported|Permission|not allowed|insecure|Security/i.test(m)) {
+          ativarModoFoto(dentroDeIframe());
+          if (URL_APP_EXTERNO && dentroDeIframe()) Toast.fire({ icon: "info", title: "Use “Abrir com leitura ao vivo”" });
+          else Toast.fire({ icon: "info", title: "Câmera ao vivo bloqueada neste navegador" });
+          return;
+        }
+        erroCamera("Não foi possível abrir a câmera. Verifique se outro aplicativo está usando a câmera, ou digite os números." +
+          `<span class="mt-1 block text-[11px] opacity-70">${esc(m)}</span>`);
+      }
+    }
+
+    function pararCamera() {
+      camLoop = false; camPausada = false; lanternaLigada = false;
+      if (camStream) { try { camStream.getTracks().forEach(t => t.stop()); } catch (e) {} }
+      camStream = null;
+      const v = $("lmVideo"); if (v) { try { v.pause(); } catch (e) {} v.srcObject = null; }
+    }
+
+    function pausarCamera() { camPausada = true; }
+    function agendarLeitura() { if (camLoop) setTimeout(lerQuadro, 70); }
+
+    async function lerQuadro() {
+      if (!camLoop || !camStream) return;
+      if (camPausada || leitorOcupado) { agendarLeitura(); return; }
+      const v = $("lmVideo");
+      if (v.readyState >= 2 && v.videoWidth) {
+        try {
+          // analisa a faixa central do vídeo (onde fica a mira)
+          const vw = v.videoWidth, vh = v.videoHeight;
+          const sw = Math.round(vw * 0.94), sh = Math.round(vh * 0.62), sx = Math.round((vw - sw) / 2), sy = Math.round((vh - sh) / 2);
+          const f = Math.min(1, 1280 / sw), cw = Math.round(sw * f), ch = Math.round(sh * f);
+          camCanvas = camCanvas || document.createElement("canvas");
+          if (camCanvas.width !== cw) camCanvas.width = cw;
+          if (camCanvas.height !== ch) camCanvas.height = ch;
+          const ctx = camCanvas.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
+          const txt = await decodificarQuadro(ctx, cw, ch);
+          if (txt && camLoop && !camPausada && !leitorOcupado) aoLerCodigo(txt);
+        } catch (e) {}
+      }
+      agendarLeitura();
+    }
+
+    async function decodificarQuadro(ctx, w, h) {
+      if (window.ZXingWASM) {
+        const r = await ZXingWASM.readBarcodes(ctx.getImageData(0, 0, w, h), { tryHarder: true, tryRotate: true, tryInvert: false, tryDownscale: true, formats: ["Linear-Codes", "QRCode"], maxNumberOfSymbols: 1 });
+        const ok = (r || []).find(x => x.isValid && x.text);
+        return ok ? ok.text : "";
+      }
+      if ("BarcodeDetector" in window) {
+        camDetector = camDetector || new BarcodeDetector();
+        const r = await camDetector.detect(ctx.canvas);
+        return r && r.length ? r[0].rawValue : "";
+      }
+      return "";
+    }
+
+    function aoLerCodigo(texto) {
+      texto = String(texto || "").trim();
+      if (!texto || leitorOcupado) return;
+      if (texto === ultimoCodigoLido && Date.now() - ultimoCodigoTs < 1800) return;
+      ultimoCodigoLido = texto; ultimoCodigoTs = Date.now();
+      leitorOcupado = true;
+      pausarCamera();
+      $("lmMira").classList.add("lm-ok");
+      sinalLeitura();
+      setTimeout(() => processarCodigoLido(texto), 120);
+    }
+
+    function sinalLeitura(erro) {
+      try { if (navigator.vibrate) navigator.vibrate(erro ? [90, 60, 90] : 80); } catch (e) {}
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "square"; o.frequency.value = erro ? 220 : 1300; g.gain.value = 0.05;
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + (erro ? 0.25 : 0.12));
+      } catch (e) {}
+    }
+
+    async function alternarLanterna() {
+      try {
+        const tr = camStream && camStream.getVideoTracks()[0]; if (!tr) return;
+        lanternaLigada = !lanternaLigada;
+        await tr.applyConstraints({ advanced: [{ torch: lanternaLigada }] });
+      } catch (e) { lanternaLigada = false; Toast.fire({ icon: "info", title: "Lanterna indisponível neste aparelho" }); }
+    }
+
+    async function lerFotoCodigo(input) {
+      const f = input.files && input.files[0]; input.value = "";
+      if (!f) return;
+      if (!window.Html5Qrcode) { erroCamera("O leitor não carregou. Digite os números do código."); return; }
+      pausarCamera(); leitorOcupado = true;
+      Alerta.fire({ title: "Lendo a foto...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const txt = await decodificarImagem(f);
+        Swal.close(); sinalLeitura();
+        processarCodigoLido(String(txt).trim());
+      } catch (e) {
+        Swal.close(); sinalLeitura(true);
+        await Alerta.fire({ icon: "warning", title: "Código não identificado", text: "Tire a foto mais de perto, com boa luz e sem tremer, com o código ocupando boa parte da imagem — ou digite os números." });
+        voltarCamera();
+      }
+    }
+
+    // Lê o código de uma foto: tenta várias escalas, recortes e rotações (fotos do iPhone são grandes)
+    function carregarImagem(file) {
+      return new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Imagem inválida")); i.src = u; });
+    }
+    function prepararImagem(img, larg, rot, crop) {
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const sw = W * crop, sh = H * crop, sx = (W - sw) / 2, sy = (H - sh) / 2;
+      const fator = Math.min(1, larg / Math.max(sw, sh));
+      const w = Math.round(sw * fator), h = Math.round(sh * fator);
+      const c = document.createElement("canvas");
+      if (rot % 180) { c.width = h; c.height = w; } else { c.width = w; c.height = h; }
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      if (rot) { ctx.translate(c.width / 2, c.height / 2); ctx.rotate(rot * Math.PI / 180); ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h); }
+      else ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+      return new Promise(res => c.toBlob(b => res(new File([b], "codigo.jpg", { type: "image/jpeg" })), "image/jpeg", 0.92));
+    }
+    // Pré-carrega o leitor de fotos (ZXing C++ / WebAssembly), bem mais preciso em fotos de celular
+    let zxingPronto = null;
+    function prepararLeitorFoto() {
+      if (!zxingPronto && window.ZXingWASM) { try { zxingPronto = ZXingWASM.prepareZXingModule({ fireImmediately: true }); zxingPronto.catch(() => { zxingPronto = null; }); } catch (e) {} }
+    }
+    async function lerComZxing(blob) {
+      const r = await ZXingWASM.readBarcodes(blob, { tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, formats: ["Linear-Codes", "QRCode"], maxNumberOfSymbols: 1 });
+      const ok = (r || []).find(x => x.isValid && x.text);
+      return ok ? ok.text : "";
+    }
+    async function decodificarImagem(file) {
+      if (window.ZXingWASM) {
+        try { prepararLeitorFoto(); const t = await lerComZxing(file); if (t) return t; } catch (e) { console.warn("zxing-wasm", e); }
+      }
+      const img = await carregarImagem(file);
+      if (window.ZXingWASM) {  // nova tentativa com a imagem reduzida e recortada
+        for (const [larg, crop] of [[1600, 1], [1600, 0.5]]) {
+          try { const t = await lerComZxing(await prepararImagem(img, larg, 0, crop)); if (t) return t; } catch (e) {}
+        }
+      }
+      if ("BarcodeDetector" in window) {
+        try { const r = await new BarcodeDetector().detect(img); if (r && r.length) return r[0].rawValue; } catch (e) {}
+      }
+      // [largura máx., rotação, recorte central] — a leitura não tenta de cabeça para baixo, por isso 90/270 e 0/180
+      const tentativas = [[1600, 0, 1], [1600, 270, 1], [1600, 90, 1], [1600, 180, 1], [1600, 0, 0.5], [1600, 270, 0.5], [1600, 90, 0.5], [1600, 180, 0.5], [1000, 0, 1], [1000, 270, 1], [2400, 0, 1], [1600, 0, 0.33]];
+      const tmp = novoLeitor("leitorArquivo");
+      try {
+        for (const [larg, rot, crop] of tentativas) {
+          try { const arq = await prepararImagem(img, larg, rot, crop); const t = await tmp.scanFile(arq, false); if (t) return t; } catch (e) {}
+        }
+      } finally { try { tmp.clear(); } catch (e) {} try { URL.revokeObjectURL(img.src); } catch (e) {} }
+      throw new Error("Código não encontrado na foto");
+    }
+
+    function codigoDigitado(ev) {
+      ev.preventDefault();
+      const c = val("lmDigitado").trim(); if (!c) return;
+      $("lmDigitado").blur(); pausarCamera(); leitorOcupado = true;
+      processarCodigoLido(c);
+    }
+
+    // ---------- Código lido ----------
+    function processarCodigoLido(cod) {
+      if (!cod) { voltarCamera(); return; }
+      leitorCodigoLido = cod;
+      if (leitorModo === "campo") { const cb = leitorCallback; fecharLeitor(); if (cb) cb(cod); return; }
+      if (leitorModo === "vincular") { vincularLido(cod); return; }
+      const p = produtoPorCodigoLido(cod);
+      if (p) mostrarProdutoLeitor(p); else mostrarNaoEncontrado(cod);
+    }
+
+    function mostrarProdutoLeitor(p) {
+      leitorProduto = p; leitorOcupado = true;
+      const saida = leitorModo === "saida";
+      const e = estoqueDe(p.codigo), saldo = e ? e.saldoAtual : 0;
+      const ja = qtdNaLista(listaItens(leitorModo), p.codigo);
+      const disp = saida ? Math.max(0, arred3(saldo - ja)) : saldo;
+
+      $("lmCod").textContent = p.codigo;
+      $("lmBarras").textContent = p.codigoBarras ? "EAN " + p.codigoBarras : "";
+      $("lmNome").textContent = p.produto;
+      $("lmCat").textContent = [p.categoria, p.ativo !== "SIM" ? "INATIVO" : ""].filter(Boolean).join(" · ");
+      $("lmRotSaldo").textContent = saida ? "Disponível" : "Saldo atual";
+      $("lmSaldo").textContent = num(disp);
+      $("lmRotLista").textContent = saida ? "Já na requisição" : "Já nesta nota";
+      $("lmNaLista").textContent = num(ja);
+      document.querySelectorAll(".lmUnid").forEach(el => el.textContent = p.unidade);
+      const cor = (saida && disp <= 0) ? "bg-red-50 text-red-700" : (e && e.situacao === "REPOR ESTOQUE") ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800";
+      $("lmBoxSaldo").className = "rounded-2xl p-3 " + cor;
+
+      let info = "";
+      if (saida) {
+        const g = ultimaSaida(p.codigo, "");
+        info = g ? `<b>Último pedido:</b> ${dataSemana(g)}${diasDesde(g.ts)}<br>${num(g.quantidade)} ${esc(g.unidade)} para ${esc(g.secretaria)}` : "Ainda não houve saída deste produto.";
+        const sec = val("saiSecretaria").trim();
+        if (sec && g) {
+          const s = ultimaSaida(p.codigo, sec);
+          if (s && s !== g) info += `<br><b>${esc(sec.toUpperCase())}:</b> ${dataSemana(s)}${diasDesde(s.ts)} — ${num(s.quantidade)} ${esc(s.unidade)}`;
+          else if (!s) info += `<br>${esc(sec.toUpperCase())} ainda não solicitou este produto.`;
+        }
+      } else {
+        info = e && e.ultimaEntradaData ? `<b>Última compra:</b> ${esc(e.ultimaEntradaData)} · ${num(e.ultimaEntradaQtd)} ${esc(p.unidade)}<br>${esc(e.ultimaEntradaFornecedor || "")}` : "Primeira entrada deste produto.";
+      }
+      if (e && e.situacao === "REPOR ESTOQUE") info += `<br><b class="text-red-700">⚠ Repor estoque (${pct(e.percentualRestante)} restante)</b>`;
+      $("lmInfo").innerHTML = info;
+
+      $("lmQtd").value = saida && disp > 0 && disp < 1 ? disp : 1;
+      if (!saida) { $("lmValor").value = fmtMoedaCampo(ultimoValorUnit(p.codigo)); $("lmAlerta").value = p.porcentagemAlerta; }
+      totalLeitor();
+      const semSaldo = saida && disp <= 0;
+      $("lmBtnAdd").disabled = semSaldo; $("lmBtnAddFim").disabled = semSaldo;
+      $("lmErroQtd").classList.add("hidden");
+      if (semSaldo) erroQtd("Sem saldo disponível para saída deste produto.");
+      mostrarEtapa("produto");
+    }
+
+    function erroQtd(msg) { const el = $("lmErroQtd"); el.textContent = msg; el.classList.remove("hidden"); sinalLeitura(true); }
+    function passoQtd(d) { const v = Math.max(0, arred3((Number($("lmQtd").value) || 0) + d)); $("lmQtd").value = v; $("lmErroQtd").classList.add("hidden"); totalLeitor(); }
+    function totalLeitor() { if ($("lmTotal")) $("lmTotal").textContent = brl((Number($("lmQtd").value) || 0) * moedaParaNumero(val("lmValor"))); }
+
+    function confirmarItemLeitor(continuar) {
+      const p = leitorProduto; if (!p) return;
+      const q = arred3(Number(String($("lmQtd").value).replace(",", ".")));
+      if (!(q > 0)) { erroQtd("Informe uma quantidade maior que zero."); return; }
+      if (leitorModo === "saida") {
+        const r = incluirItemSaida(p, q);
+        if (r !== true) { erroQtd(r); return; }
+      } else {
+        const a = Number(val("lmAlerta"));
+        incluirItemEntrada(p, q, moedaParaNumero(val("lmValor")), a >= 1 && a <= 100 ? a : p.porcentagemAlerta);
+      }
+      leitorHistorico.unshift({ produto: p.produto, q, unidade: p.unidade });
+      renderHistoricoLeitor(); atualizarSubLeitor();
+      Toast.fire({ icon: "success", title: `${num(q)} ${p.unidade} · ${p.produto}` });
+      if (continuar) lerProximo(); else concluirLeitor();
+    }
+
+    async function concluirLeitor() {
+      const modo = leitorModo;
+      await fecharLeitor();
+      if (modo === "entrada" || modo === "saida") {
+        if (paginaAtual !== modo) irPara(modo); else renderItens(modo);
+        const card = $(modo === "entrada" ? "cardItensEntrada" : "cardItensSaida");
+        if (listaItens(modo).length && card) setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+      }
+    }
+
+    async function fecharLeitor() {
+      fecharModal("modalLeitor");
+      document.body.style.overflow = "";
+      leitorOcupado = false; leitorProduto = null; lanternaLigada = false;
+      pararCamera();
+    }
+
+    // ---------- Código não cadastrado / vínculo ----------
+    function mostrarNaoEncontrado(cod) {
+      $("lmCodNE").textContent = cod;
+      $("lmBtnNovoProd").classList.toggle("hidden", leitorModo !== "entrada");
+      $("lmBuscaVinc").value = "";
+      renderVinculo();
+      mostrarEtapa("nao");
+    }
+
+    function renderVinculo() {
+      const t = norm(val("lmBuscaVinc"));
+      let lista = DADOS.produtos.filter(p => leitorModo === "entrada" || p.ativo === "SIM");
+      lista = t ? lista.filter(p => norm(p.produto).includes(t) || norm(p.codigo).includes(t)) : lista.filter(p => !p.codigoBarras);
+      $("lmVincDica").textContent = t ? "" : "Mostrando produtos que ainda não têm código de barras:";
+      lista = lista.slice(0, 40);
+      $("lmListaVinc").innerHTML = lista.length ? lista.map(p => {
+        const e = estoqueDe(p.codigo);
+        return `<button type="button" data-cod="${esc(p.codigo)}" onclick="vincularLidoA(this.dataset.cod)" class="flex w-full items-center justify-between gap-3 py-3 text-left active:bg-slate-50">
+          <span class="min-w-0"><span class="block text-sm font-semibold text-slate-800">${esc(p.produto)}</span><span class="text-xs text-slate-400">${esc(p.codigo)} · Saldo ${num(e ? e.saldoAtual : 0)} ${esc(p.unidade)}${p.codigoBarras ? " · já tem código" : ""}</span></span>
+          <span class="chip shrink-0 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">Vincular</span></button>`;
+      }).join("") : `<p class="py-4 text-center text-sm text-slate-400">${t ? "Nenhum produto encontrado." : "Todos os produtos já têm código. Pesquise pelo nome."}</p>`;
+    }
+
+    async function salvarVinculo(p, cod) {
+      Alerta.fire({ title: "Vinculando código...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const r = await apiS("vincularCodigoBarras", p.codigo, cod);
+        const prod = produtoDe(p.codigo); if (prod) prod.codigoBarras = r.codigoBarras;
+        Swal.close();
+        Toast.fire({ icon: "success", title: "Código vinculado a " + p.produto });
+        if (paginaAtual === "produtos") renderProdutos();
+        return true;
+      } catch (err) { tratarErro(err); return false; }
+    }
+
+    async function vincularLidoA(codigo) {
+      const p = produtoDe(codigo); if (!p) return;
+      if (p.codigoBarras) {
+        const r = await Alerta.fire({ icon: "question", title: "Substituir o código?", html: `<b>${esc(p.produto)}</b> já tem o código <b>${esc(p.codigoBarras)}</b>.<br>Substituir por <b>${esc(leitorCodigoLido)}</b>?`, showCancelButton: true, confirmButtonText: "Substituir", cancelButtonText: "Cancelar" });
+        if (!r.isConfirmed) return;
+      }
+      if (await salvarVinculo(p, leitorCodigoLido)) mostrarProdutoLeitor(produtoDe(codigo));
+    }
+
+    async function vincularLido(cod) {
+      const alvo = leitorAlvo; if (!alvo) { fecharLeitor(); return; }
+      const outro = DADOS.produtos.find(p => p.codigoBarras && normBarras(p.codigoBarras) === normBarras(cod));
+      if (outro && outro.codigo !== alvo.codigo) {
+        sinalLeitura(true);
+        await Alerta.fire({ icon: "warning", title: "Código já usado", text: `Este código pertence a ${outro.codigo} — ${outro.produto}.` });
+        voltarCamera(); return;
+      }
+      if (await salvarVinculo(alvo, cod)) fecharLeitor(); else voltarCamera();
+    }
+
+    function cadastrarDoLeitor() {
+      abrirModalProduto("", false, leitorCodigoLido);
+      callbackProduto = cod => { const p = produtoDe(cod); if (p && leitorAberto()) mostrarProdutoLeitor(p); };
+    }
+
+    // Enter no campo de pesquisa (também funciona com leitor USB/Bluetooth)
+    function teclaBusca(ev, tipo) {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      const termo = ev.target.value.trim(); if (!termo) return;
+      let p = produtoPorCodigoLido(termo);
+      if (!p) {
+        const t = norm(termo);
+        const l = DADOS.produtos.filter(x => (tipo === "entrada" || x.ativo === "SIM") && (norm(x.produto).includes(t) || norm(x.codigo).includes(t)));
+        if (l.length === 1) p = l[0];
+      }
+      if (p) { selecionarProduto(tipo, p.codigo); return; }
+      if (/^[0-9A-Z\-]{6,}$/i.test(termo) && /\d{4,}/.test(termo)) { ev.target.value = ""; abrirLeitor(tipo, { codigo: termo }); }
+    }
+
+    // ================== IMPRESSÃO / PDF ==================
+    // doc = { titulo, numero, info: [[rótulo, valor]], secoes: [{ titulo, colunas: [{t, a}], linhas: [[...]], rodape: [...] }], observacao, assinaturas: [] }
+    function celula(v) { return v && typeof v === "object" && v.html !== undefined ? v.html : esc(v); }
+    function imprimirDocumento(doc) {
+      const logo = LOGO ? `<img src="${LOGO}" alt="Logo">` : "";
+      const info = (doc.info || []).map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join("");
+      const secoes = (doc.secoes || []).map(s => {
+        const al = i => (s.colunas[i] && s.colunas[i].a) || "left";
+        return `${s.titulo ? `<div class="p-sec">${esc(s.titulo)}</div>` : ""}
+          <table class="p-tab"><thead><tr>${s.colunas.map(c => `<th style="text-align:${c.a || "left"}">${esc(c.t)}</th>`).join("")}</tr></thead>
+          <tbody>${s.linhas.length ? s.linhas.map(l => `<tr>${l.map((v, i) => `<td style="text-align:${al(i)}">${celula(v)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${s.colunas.length}" style="text-align:center">Nenhum registro.</td></tr>`}</tbody>
+          ${s.rodape ? `<tfoot><tr>${s.rodape.map((v, i) => `<td style="text-align:${al(i)}">${celula(v)}</td>`).join("")}</tr></tfoot>` : ""}</table>`;
+      }).join("");
+      $("areaImpressao").innerHTML = `
+        <div class="p-cab">${logo}
+          <div class="p-org"><h1>Prefeitura Municipal da Água Preta</h1><p>Secretaria de Administração · Almoxarifado Central</p></div>
+          <div class="p-doc">${doc.numero ? `<b>${esc(doc.numero)}</b>` : ""}Emitido em ${agoraBR()}</div></div>
+        <div class="p-titulo">${esc(doc.titulo)}</div>
+        ${info ? `<div class="p-info">${info}</div>` : ""}
+        ${secoes}
+        ${doc.observacao !== undefined ? `<div class="p-obs"><b>Observação:</b> ${esc(doc.observacao || "Nenhuma")}</div>` : ""}
+        ${doc.assinaturas && doc.assinaturas.length ? `<div class="p-assin">${doc.assinaturas.map(a => `<div>${esc(a)}</div>`).join("")}</div>` : ""}
+        <div class="p-rodape"><span>Sistema de Almoxarifado · Prefeitura Municipal da Água Preta</span><span>Emitido por: ${esc(NOME_USUARIO)}</span></div>`;
+      setTimeout(() => window.print(), 250);
+    }
+    const prodCat = (p, c) => ({ html: `${esc(p)}${c ? `<br><span class="p-sub">${esc(c)}</span>` : ""}` });
+
+    function imprimirComprovanteSaida(p) {
+      if (!p) return;
+      imprimirDocumento({
+        titulo: "Comprovante de Saída de Material", numero: p.requisicao ? "Req. " + p.requisicao : "",
+        info: [["Data", p.data], ["Requisição / Documento", p.requisicao || "-"], ["Secretaria / Setor", p.secretaria], ["Solicitante", p.solicitante]],
+        secoes: [{ colunas: [{ t: "Código" }, { t: "Produto" }, { t: "Quantidade", a: "right" }, { t: "Unidade" }], linhas: ordenarAZ(p.itens).map(i => [i.codigo, prodCat(i.produto, i.categoria), num(i.quantidade), i.unidade]), rodape: ["", "Total de itens: " + p.itens.length, "", ""] }],
+        observacao: p.observacao || "", assinaturas: ["Responsável pelo Almoxarifado", (p.solicitante || "Solicitante") + " — Recebedor"]
+      });
+    }
+
+    // Ordem alfabética por produto (empate: mais recente primeiro)
+    function porProduto(a, b) { return String(a.produto || "").localeCompare(String(b.produto || ""), "pt-BR", { sensitivity: "base", numeric: true }) || ((b.ts || 0) - (a.ts || 0)); }
+    const ordenarAZ = lista => (lista || []).slice().sort(porProduto);
+
+    function filtrosTexto(pares) { return pares.filter(([, v]) => v).map(([k, v]) => [k, v]); }
+    function fmtISO(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
+
+    function imprimirConsultaSaidas() {
+      const itensRel = [];
+      consultaSaidasAtual.forEach(p => p.itens.forEach(i => itensRel.push({ ...i, data: p.data, ts: p.ts, requisicao: p.requisicao, secretaria: p.secretaria, solicitante: p.solicitante })));
+      const linhas = ordenarAZ(itensRel).map(i => [i.data, i.requisicao, i.secretaria, i.solicitante, i.codigo, i.produto, num(i.quantidade) + " " + i.unidade]);
+      const total = consultaSaidasAtual.reduce((s, p) => s + p.itens.reduce((a, i) => a + i.quantidade, 0), 0);
+      imprimirDocumento({
+        titulo: "Relatório de Saídas de Material",
+        info: [["Pedidos", consultaSaidasAtual.length], ["Itens", linhas.length], ...filtrosTexto([["Secretaria", val("csSecretaria")], ["Solicitante", val("csSolicitante")], ["Produto", val("csProduto")], ["Requisição", val("csRequisicao")], ["De", fmtISO(val("csDe"))], ["Até", fmtISO(val("csAte"))]])],
+        secoes: [{ colunas: [{ t: "Data" }, { t: "Req." }, { t: "Setor" }, { t: "Solicitante" }, { t: "Cód." }, { t: "Produto" }, { t: "Qtd", a: "right" }], linhas, rodape: ["", "", "", "", "", "Quantidade total", num(total)] }]
+      });
+    }
+
+    function imprimirConsultaEntradas() {
+      const total = consultaEntradasAtual.reduce((s, e) => s + (Number(e.valorTotal) || 0), 0);
+      imprimirDocumento({
+        titulo: "Relatório de Entradas (Compras)",
+        info: [["Lançamentos", consultaEntradasAtual.length], ["Valor total", brl(total)], ...filtrosTexto([["Produto", val("ceProduto")], ["Fornecedor", val("ceFornecedor")], ["Nota fiscal", val("ceNF")], ["De", fmtISO(val("ceDe"))], ["Até", fmtISO(val("ceAte"))]])],
+        secoes: [{ colunas: [{ t: "Data" }, { t: "Cód." }, { t: "Produto" }, { t: "Qtd", a: "right" }, { t: "NF" }, { t: "Fornecedor" }, { t: "V. unit.", a: "right" }, { t: "Total", a: "right" }],
+          linhas: ordenarAZ(consultaEntradasAtual).map(e => [e.data, e.codigo, e.produto, num(e.quantidade) + " " + e.unidade, e.notaFiscal, e.fornecedor, brl(e.valorUnitario), brl(e.valorTotal)]),
+          rodape: ["", "", "", "", "", "", "Total", brl(total)] }]
+      });
+    }
+
+    function imprimirEstoque() {
+      imprimirDocumento({
+        titulo: "Relatório de Posição de Estoque",
+        info: [["Produtos", estoqueAtualFiltrado.length], ["Para repor", estoqueAtualFiltrado.filter(e => e.situacao === "REPOR ESTOQUE").length], ...filtrosTexto([["Busca", val("estBusca")], ["Categoria", val("estCategoria")], ["Situação", $("estSituacao").selectedOptions[0] && val("estSituacao") ? $("estSituacao").selectedOptions[0].text : ""]])],
+        secoes: [{ colunas: [{ t: "Código" }, { t: "Produto" }, { t: "Unid." }, { t: "Entradas", a: "right" }, { t: "Saídas", a: "right" }, { t: "Saldo", a: "right" }, { t: "Restante", a: "right" }, { t: "Situação" }],
+          linhas: ordenarAZ(estoqueAtualFiltrado).map(e => [e.codigo, prodCat(e.produto, e.categoria), e.unidade, num(e.totalEntradas), num(e.totalSaidas), { html: `<b>${num(e.saldoAtual)}</b>` }, pct(e.percentualRestante), e.situacao]) }]
+      });
+    }
+
+    function imprimirRelacaoCompras() {
+      imprimirDocumento({
+        titulo: "Relação de Solicitação de Compras",
+        info: [["Produtos na relação", listaComprasAtual.length], ["Critério", val("comLimite") !== "" ? "Saldo até " + val("comLimite") + "%" : "% de alerta de cada produto"], ...filtrosTexto([["Categoria", val("comCategoria")]])],
+        secoes: [{ colunas: [{ t: "Código" }, { t: "Produto" }, { t: "Unid." }, { t: "Saldo", a: "right" }, { t: "Última compra" }, { t: "Qtd. últ.", a: "right" }, { t: "Restante", a: "right" }, { t: "A comprar", a: "right" }],
+          linhas: ordenarAZ(listaComprasAtual).map(e => [e.codigo, prodCat(e.produto, e.categoria), e.unidade, num(e.saldoAtual), { html: `${esc(e.ultimaEntradaData || "-")}<br><span class="p-sub">${esc(e.ultimaEntradaFornecedor || "-")}</span>` }, num(e.ultimaEntradaQtd), pct(e.percentualRestante), Number(qtdCompra[e.codigo]) > 0 ? { html: `<b>${num(qtdCompra[e.codigo])}</b>` } : ""]) }],
+        assinaturas: ["Responsável pelo Almoxarifado"]
+      });
+    }
+
+    function imprimirPedidoCompra(p) {
+      if (!p) return;
+      const total = p.itens.reduce((s, i) => s + (Number(i.quantidade) || 0), 0);
+      imprimirDocumento({
+        titulo: "Pedido de Compras", numero: "Pedido " + p.numero,
+        info: [["Nº do pedido", p.numero], ["Data", p.data], ["Itens", p.itens.length], ["Emitido por", NOME_USUARIO]],
+        secoes: [{ colunas: [{ t: "Código" }, { t: "Produto" }, { t: "Unidade" }, { t: "Qtd. a comprar", a: "right" }],
+          linhas: ordenarAZ(p.itens).map(i => [i.codigo, prodCat(i.produto, i.categoria), i.unidade, { html: `<b>${num(i.quantidade)}</b>` }]),
+          rodape: ["", "", "Total", num(total)] }],
+        observacao: p.observacao || "", assinaturas: ["Responsável pelo Almoxarifado", "Setor de Compras"]
+      });
+    }
+
+    function imprimirHistoricoCompras() {
+      const itensRel = [];
+      historicoFiltrado.forEach(p => p.itens.forEach(i => itensRel.push({ ...i, numero: p.numero, data: p.data, ts: p.ts })));
+      const linhas = ordenarAZ(itensRel).map(i => [i.numero, i.data, i.codigo, i.produto, i.unidade, num(i.quantidade)]);
+      imprimirDocumento({
+        titulo: "Relatório de Pedidos de Compra",
+        info: [["Pedidos", historicoFiltrado.length], ["Itens", linhas.length], ...filtrosTexto([["Nº", val("hcNumero")], ["Produto", val("hcProduto")], ["De", fmtISO(val("hcDe"))], ["Até", fmtISO(val("hcAte"))]])],
+        secoes: [{ colunas: [{ t: "Pedido" }, { t: "Data" }, { t: "Código" }, { t: "Produto" }, { t: "Unid." }, { t: "Qtd.", a: "right" }], linhas }]
+      });
+    }
+
+    function imprimirProdutos() {
+      imprimirDocumento({
+        titulo: "Catálogo de Produtos",
+        info: [["Produtos", produtosFiltrados.length], ...filtrosTexto([["Busca", val("prBusca")], ["Categoria", val("prCategoria")], ["Secretaria", val("prSecretaria")], ["Status", val("prAtivo")]])],
+        secoes: [{ colunas: [{ t: "Código" }, { t: "Produto" }, { t: "Unidade" }, { t: "Categoria" }, { t: "Secretaria" }, { t: "Est. mín.", a: "right" }, { t: "% Alerta", a: "right" }, { t: "Ativo" }],
+          linhas: ordenarAZ(produtosFiltrados).map(p => [p.codigo, prodCat(p.produto, p.codigoBarras ? "EAN " + p.codigoBarras : ""), p.unidade, p.categoria, p.secretaria, num(p.estoqueMinimo), num(p.porcentagemAlerta) + "%", p.ativo]) }]
+      });
+    }
+
+    function imprimirSecretarias() {
+      const b = norm(val("secBusca"));
+      const lista = DADOS.secretarias.filter(s => !b || norm(s.secretaria).includes(b));
+      imprimirDocumento({
+        titulo: "Secretarias e Setores Cadastrados",
+        info: [["Total", lista.length], ["Ativas", lista.filter(s => s.ativo === "SIM").length]],
+        secoes: [{ colunas: [{ t: "Código" }, { t: "Secretaria" }, { t: "Responsável" }, { t: "Contato" }, { t: "Ativa" }], linhas: lista.slice().sort((a, b) => a.secretaria.localeCompare(b.secretaria, "pt-BR")).map(s => [s.codigo, s.secretaria, s.responsavel || "-", s.contato || "-", s.ativo]) }]
+      });
+    }
+  </script>
+</body>
+</html>
