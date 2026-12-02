@@ -612,7 +612,9 @@
           <p id="mpDuplicado" class="mt-1 hidden text-xs font-semibold text-red-600"></p></div>
         <div class="sm:col-span-2"><label class="rotulo">Código de barras (EAN) <span class="normal-case tracking-normal text-slate-400">— opcional</span></label>
           <div class="flex gap-2"><input id="mpBarras" inputmode="numeric" autocomplete="off" oninput="verificarDuplicado()" class="campo font-mono" placeholder="Leia com a câmera ou digite">
-            <button type="button" onclick="abrirLeitor('campo', { callback: c => { $('mpBarras').value = c; verificarDuplicado(); } })" class="btn btn-sec shrink-0"><i data-lucide="scan-barcode" class="h-4 w-4"></i> Ler</button></div></div>
+            <button type="button" onclick="abrirLeitor('campo', { callback: c => { $('mpBarras').value = c; verificarDuplicado(); } })" class="btn btn-sec shrink-0"><i data-lucide="scan-barcode" class="h-4 w-4"></i> Ler</button></div>
+          <input id="mpMarca" autocomplete="off" class="campo mt-2 uppercase" placeholder="Marca deste código (opcional) — ex.: SCOTCH-BRITE">
+          <p class="mt-1 text-[11px] text-slate-400">Outras marcas do mesmo produto podem ser adicionadas depois, ao escanear.</p></div>
         <div><label class="rotulo">Unidade de medida *</label><input id="mpUnidade" required list="listaUnidades" class="campo uppercase" placeholder="UNIDADE, PACOTE, CAIXA..."><datalist id="listaUnidades"></datalist></div>
         <div><label class="rotulo">Categoria *</label><input id="mpCategoria" required list="listaCategorias" class="campo uppercase" placeholder="Ex.: MATERIAL DE LIMPEZA"><datalist id="listaCategorias"></datalist></div>
         <div class="sm:col-span-2"><label class="rotulo">Secretaria *</label>
@@ -743,7 +745,7 @@
             <button id="lmBtnNovoProd" type="button" onclick="cadastrarDoLeitor()" class="btn btn-pri mt-4 h-12 w-full"><i data-lucide="plus-circle" class="h-5 w-5"></i> Cadastrar produto novo com este código</button>
           </div>
           <div class="mt-3 rounded-3xl bg-white p-4 shadow-sm">
-            <label class="rotulo">Vincular a um produto já cadastrado</label>
+            <label class="rotulo">É o mesmo produto de outra marca? Vincule a ele</label>
             <input id="lmBuscaVinc" oninput="renderVinculo()" autocomplete="off" class="campo h-12" placeholder="Pesquisar produto pelo nome...">
             <p id="lmVincDica" class="mt-2 text-[11px] text-slate-400"></p>
             <div id="lmListaVinc" class="mt-1 max-h-80 divide-y divide-slate-100 overflow-y-auto"></div>
@@ -1071,7 +1073,7 @@
         const e = estoqueDe(p.codigo);
         const saldo = e ? e.saldoAtual : 0;
         return `<button type="button" data-cod="${esc(p.codigo)}" onclick="selecionarProduto('${tipo}', this.dataset.cod)" class="flex w-full items-center justify-between gap-3 border-b border-slate-50 px-4 py-2.5 text-left hover:bg-slate-50">
-          <span class="min-w-0"><span class="block truncate text-sm font-medium text-slate-800">${esc(p.produto)}</span><span class="text-[11px] text-slate-400">${esc(p.categoria || "")}${p.codigoBarras ? " · EAN " + esc(p.codigoBarras) : ""}${p.ativo !== "SIM" ? " · INATIVO" : ""}</span></span>
+          <span class="min-w-0"><span class="block truncate text-sm font-medium text-slate-800">${esc(p.produto)}</span><span class="text-[11px] text-slate-400">${esc(p.categoria || "")}${p.codigoBarras ? " · EAN " + esc(resumoBarras(p)) : ""}${p.ativo !== "SIM" ? " · INATIVO" : ""}</span></span>
           <span class="flex shrink-0 items-center gap-2">
             <span class="chip ${saldo > 0 ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">Saldo ${num(saldo)}${e ? " · " + pct(e.percentualRestante) : ""}</span>
             <span class="cod rounded-md bg-slate-100 px-1.5 py-0.5">${esc(p.codigo)}</span></span></button>`;
@@ -1525,7 +1527,7 @@
       $("prResumo").textContent = `${produtosFiltrados.length} produto(s)`;
       $("tbProdutos").innerHTML = produtosFiltrados.length ? produtosFiltrados.map(p => `<tr>
         <td class="cod">${esc(p.codigo)}</td><td class="font-medium text-slate-900">${esc(p.produto)}</td>
-        <td class="whitespace-nowrap">${p.codigoBarras ? `<span class="font-mono text-xs text-slate-600">${esc(p.codigoBarras)}</span>` : ""}<button data-cod="${esc(p.codigo)}" onclick="abrirLeitor('vincular', { produto: produtoDe(this.dataset.cod) })" title="Ler código de barras com a câmera" class="ml-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"><i data-lucide="scan-barcode" class="h-3.5 w-3.5"></i>${p.codigoBarras ? "Trocar" : "Vincular"}</button></td><td class="text-xs">${esc(p.unidade)}</td>
+        <td class="whitespace-nowrap">${listaBarras(p.codigoBarras).map(b => `<span class="block font-mono text-[11px] text-slate-600">${esc(b.codigo)}${b.marca ? ` <span class="font-sans text-slate-400">· ${esc(b.marca)}</span>` : ""}</span>`).join("")}<button data-cod="${esc(p.codigo)}" onclick="abrirLeitor('vincular', { produto: produtoDe(this.dataset.cod) })" title="Ler código de barras com a câmera" class="ml-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"><i data-lucide="scan-barcode" class="h-3.5 w-3.5"></i>${p.codigoBarras ? "+ Código" : "Vincular"}</button></td><td class="text-xs">${esc(p.unidade)}</td>
         <td class="text-xs">${esc(p.categoria)}</td><td class="text-xs">${esc(p.secretaria)}</td><td class="text-right">${num(p.estoqueMinimo)}</td>
         <td class="text-right font-semibold text-amber-600">${num(p.porcentagemAlerta)}%</td>
         <td>${p.ativo === "SIM" ? '<span class="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">Ativo</span>' : '<span class="chip bg-slate-100 text-slate-500">Inativo</span>'}</td></tr>`).join("") : linhaVazia(9);
@@ -1554,7 +1556,7 @@
       if (!barras && /^\d{8,14}$/.test(nome)) { barras = nome; nome = ""; }
       $("mpCodigo").textContent = proximoCodigoProduto();
       $("mpNome").value = nome.toUpperCase();
-      $("mpBarras").value = barras || "";
+      $("mpBarras").value = barras || ""; $("mpMarca").value = "";
       ["mpUnidade", "mpCategoria", "mpObs"].forEach(id => $(id).value = "");
       $("mpMinimo").value = 0; $("mpAlerta").value = 15;
       preencherSelectSecretariasProduto(DADOS.secretarias.some(s => s.secretaria === "PREFEITURA" && s.ativo === "SIM") ? "PREFEITURA" : "");
@@ -1569,7 +1571,7 @@
       const dup = n ? DADOS.produtos.find(p => norm(p.produto) === n) : null;
       if (dup) msg = `Já existe: ${dup.codigo} — ${dup.produto}`;
       else if (cb) {
-        const d2 = DADOS.produtos.find(p => p.codigoBarras && normBarras(p.codigoBarras) === cb);
+        const d2 = produtoComBarras(cb);
         if (d2) msg = `Código de barras já usado por ${d2.codigo} — ${d2.produto}`;
       }
       aviso.classList.toggle("hidden", !msg);
@@ -1582,7 +1584,7 @@
     async function salvarProduto(e) {
       e.preventDefault();
       if (verificarDuplicado()) { Alerta.fire({ icon: "warning", title: "Produto já cadastrado", text: $("mpDuplicado").textContent }); return; }
-      const dados = { produto: val("mpNome").trim(), unidade: val("mpUnidade").trim(), categoria: val("mpCategoria").trim(), secretaria: val("mpSecretaria"), estoqueMinimo: Number(val("mpMinimo")) || 0, porcentagemAlerta: Number(val("mpAlerta")) || 15, observacao: val("mpObs").trim(), codigoBarras: val("mpBarras").trim() };
+      const dados = { produto: val("mpNome").trim(), unidade: val("mpUnidade").trim(), categoria: val("mpCategoria").trim(), secretaria: val("mpSecretaria"), estoqueMinimo: Number(val("mpMinimo")) || 0, porcentagemAlerta: Number(val("mpAlerta")) || 15, observacao: val("mpObs").trim(), codigoBarras: val("mpBarras").trim(), marcaCodigo: val("mpMarca").trim() };
       if (!dados.secretaria || dados.secretaria === "__nova__") { Alerta.fire({ icon: "warning", title: "Selecione a secretaria" }); return; }
       botaoCarregando("btnSalvarProduto", true);
       try {
@@ -1688,9 +1690,20 @@
     function ehToque() { try { return window.matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } }
     // Normaliza: sem espaços, maiúsculo; códigos numéricos ignoram zeros à esquerda
     function normBarras(s) { let t = String(s || "").trim().toUpperCase().replace(/\s+/g, ""); if (/^\d+$/.test(t)) t = t.replace(/^0+(?=\d)/, ""); return t; }
+    // Um produto pode ter vários códigos (marcas diferentes). Na planilha: "789... = MARCA A | 416... = MARCA B | 119..."
+    function listaBarras(s) {
+      return String(s || "").split("|").map(x => x.trim()).filter(Boolean).map(x => {
+        const i = x.indexOf("=");
+        return i > -1 ? { codigo: x.slice(0, i).trim(), marca: x.slice(i + 1).trim() } : { codigo: x, marca: "" };
+      }).filter(b => b.codigo);
+    }
+    function temBarras(p, cod) { const n = normBarras(cod); return n ? listaBarras(p && p.codigoBarras).find(b => normBarras(b.codigo) === n) || null : null; }
+    function produtoComBarras(cod) { return DADOS.produtos.find(p => temBarras(p, cod)) || null; }
+    function resumoBarras(p) { const l = listaBarras(p.codigoBarras); return l.length ? l[0].codigo + (l.length > 1 ? ` +${l.length - 1}` : "") : ""; }
+
     function produtoPorCodigoLido(txt) {
       const n = normBarras(txt); if (!n) return null;
-      return DADOS.produtos.find(p => p.codigoBarras && normBarras(p.codigoBarras) === n)
+      return produtoComBarras(n)
         || DADOS.produtos.find(p => String(p.codigo).trim().toUpperCase() === String(txt).trim().toUpperCase()) || null;
     }
     function formatosLeitura() {
@@ -1779,7 +1792,7 @@
     // assim que ele entra na mira. Funciona em iPhone e Android quando a página NÃO está
     // dentro da moldura do Google (ver URL_APP_EXTERNO / URL_API).
     let camStream = null, camLoop = false, camPausada = false, camCanvas = null, camDetector = null;
-    let ultimoCodigoLido = "", ultimoCodigoTs = 0;
+    let ultimoCodigoLido = "", ultimoCodigoTs = 0, candidatoCodigo = "", candidatoTs = 0;
 
     async function voltarCamera() {
       leitorProduto = null; leitorCodigoLido = ""; leitorOcupado = false;
@@ -1854,7 +1867,11 @@
           const ctx = camCanvas.getContext("2d", { willReadFrequently: true });
           ctx.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
           const txt = await decodificarQuadro(ctx, cw, ch);
-          if (txt && camLoop && !camPausada && !leitorOcupado) aoLerCodigo(txt);
+          if (txt && camLoop && !camPausada && !leitorOcupado) {
+            // só aceita quando o MESMO código aparece em 2 quadros seguidos (evita leitura errada)
+            if (txt === candidatoCodigo && Date.now() - candidatoTs < 1500) { candidatoCodigo = ""; aoLerCodigo(txt); }
+            else { candidatoCodigo = txt; candidatoTs = Date.now(); }
+          }
         } catch (e) {}
       }
       agendarLeitura();
@@ -1998,9 +2015,10 @@
       const disp = saida ? Math.max(0, arred3(saldo - ja)) : saldo;
 
       $("lmCod").textContent = p.codigo;
-      $("lmBarras").textContent = p.codigoBarras ? "EAN " + p.codigoBarras : "";
+      const bLido = temBarras(p, leitorCodigoLido), nCod = listaBarras(p.codigoBarras).length;
+      $("lmBarras").textContent = bLido ? "EAN " + bLido.codigo + (nCod > 1 ? ` · ${nCod} códigos cadastrados` : "") : (nCod ? `${nCod} código(s) cadastrado(s)` : "");
       $("lmNome").textContent = p.produto;
-      $("lmCat").textContent = [p.categoria, p.ativo !== "SIM" ? "INATIVO" : ""].filter(Boolean).join(" · ");
+      $("lmCat").textContent = [bLido && bLido.marca ? "MARCA: " + bLido.marca : "", p.categoria, p.ativo !== "SIM" ? "INATIVO" : ""].filter(Boolean).join(" · ");
       $("lmRotSaldo").textContent = saida ? "Disponível" : "Saldo atual";
       $("lmSaldo").textContent = num(disp);
       $("lmRotLista").textContent = saida ? "Já na requisição" : "Já nesta nota";
@@ -2086,46 +2104,62 @@
       const t = norm(val("lmBuscaVinc"));
       let lista = DADOS.produtos.filter(p => leitorModo === "entrada" || p.ativo === "SIM");
       lista = t ? lista.filter(p => norm(p.produto).includes(t) || norm(p.codigo).includes(t)) : lista.filter(p => !p.codigoBarras);
-      $("lmVincDica").textContent = t ? "" : "Mostrando produtos que ainda não têm código de barras:";
+      $("lmVincDica").textContent = t ? "Toque no produto: o código será ADICIONADO a ele (os códigos que ele já tem continuam valendo)." : "Mostrando produtos sem código. Para outra marca de um produto já cadastrado, pesquise pelo nome.";
       lista = lista.slice(0, 40);
       $("lmListaVinc").innerHTML = lista.length ? lista.map(p => {
         const e = estoqueDe(p.codigo);
         return `<button type="button" data-cod="${esc(p.codigo)}" onclick="vincularLidoA(this.dataset.cod)" class="flex w-full items-center justify-between gap-3 py-3 text-left active:bg-slate-50">
-          <span class="min-w-0"><span class="block text-sm font-semibold text-slate-800">${esc(p.produto)}</span><span class="text-xs text-slate-400">${esc(p.codigo)} · Saldo ${num(e ? e.saldoAtual : 0)} ${esc(p.unidade)}${p.codigoBarras ? " · já tem código" : ""}</span></span>
+          <span class="min-w-0"><span class="block text-sm font-semibold text-slate-800">${esc(p.produto)}</span><span class="text-xs text-slate-400">${esc(p.codigo)} · Saldo ${num(e ? e.saldoAtual : 0)} ${esc(p.unidade)}${p.codigoBarras ? ` · ${listaBarras(p.codigoBarras).length} código(s)` : ""}</span></span>
           <span class="chip shrink-0 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">Vincular</span></button>`;
       }).join("") : `<p class="py-4 text-center text-sm text-slate-400">${t ? "Nenhum produto encontrado." : "Todos os produtos já têm código. Pesquise pelo nome."}</p>`;
     }
 
-    async function salvarVinculo(p, cod) {
+    async function salvarVinculo(p, cod, marca, substituir) {
       Alerta.fire({ title: "Vinculando código...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
-        const r = await apiS("vincularCodigoBarras", p.codigo, cod);
+        const r = await apiS("vincularCodigoBarras", p.codigo, cod, { marca: marca || "", substituir: !!substituir });
         const prod = produtoDe(p.codigo); if (prod) prod.codigoBarras = r.codigoBarras;
         Swal.close();
-        Toast.fire({ icon: "success", title: "Código vinculado a " + p.produto });
+        Toast.fire({ icon: "success", title: (substituir ? "Código substituído em " : "Código adicionado a ") + p.produto });
         if (paginaAtual === "produtos") renderProdutos();
         return true;
       } catch (err) { tratarErro(err); return false; }
     }
 
+    // Pergunta a marca (opcional) e se ADICIONA (padrão) ou SUBSTITUI os códigos existentes
+    async function perguntarVinculo(p, cod) {
+      const atuais = listaBarras(p.codigoBarras);
+      const lista = atuais.length ? `<div style="margin-top:10px;text-align:left;font-size:13px;color:#475569"><b>Códigos que ele já tem:</b><br>${atuais.map(b => `• ${esc(b.codigo)}${b.marca ? " — " + esc(b.marca) : ""}`).join("<br>")}</div>` : "";
+      const r = await Alerta.fire({
+        icon: "question", title: atuais.length ? "Adicionar este código?" : "Vincular este código?",
+        html: `<b>${esc(p.produto)}</b><br>Novo código: <b>${esc(cod)}</b>${lista}`,
+        input: "text", inputLabel: "Marca deste código (opcional)", inputPlaceholder: "Ex.: SCOTCH-BRITE",
+        showCancelButton: true, showDenyButton: atuais.length > 0, returnInputValueOnDeny: true,
+        confirmButtonText: atuais.length ? "Adicionar (outra marca)" : "Vincular", denyButtonText: "Substituir os antigos", cancelButtonText: "Cancelar",
+        denyButtonColor: "#dc2626"
+      });
+      if (r.isConfirmed) return { marca: String(r.value || "").trim().toUpperCase(), substituir: false };
+      if (r.isDenied) return { marca: String(r.value || "").trim().toUpperCase(), substituir: true };
+      return null;
+    }
+
     async function vincularLidoA(codigo) {
       const p = produtoDe(codigo); if (!p) return;
-      if (p.codigoBarras) {
-        const r = await Alerta.fire({ icon: "question", title: "Substituir o código?", html: `<b>${esc(p.produto)}</b> já tem o código <b>${esc(p.codigoBarras)}</b>.<br>Substituir por <b>${esc(leitorCodigoLido)}</b>?`, showCancelButton: true, confirmButtonText: "Substituir", cancelButtonText: "Cancelar" });
-        if (!r.isConfirmed) return;
-      }
-      if (await salvarVinculo(p, leitorCodigoLido)) mostrarProdutoLeitor(produtoDe(codigo));
+      const esc_ = await perguntarVinculo(p, leitorCodigoLido); if (!esc_) return;
+      if (await salvarVinculo(p, leitorCodigoLido, esc_.marca, esc_.substituir)) mostrarProdutoLeitor(produtoDe(codigo));
     }
 
     async function vincularLido(cod) {
       const alvo = leitorAlvo; if (!alvo) { fecharLeitor(); return; }
-      const outro = DADOS.produtos.find(p => p.codigoBarras && normBarras(p.codigoBarras) === normBarras(cod));
+      const outro = produtoComBarras(cod);
       if (outro && outro.codigo !== alvo.codigo) {
         sinalLeitura(true);
         await Alerta.fire({ icon: "warning", title: "Código já usado", text: `Este código pertence a ${outro.codigo} — ${outro.produto}.` });
         voltarCamera(); return;
       }
-      if (await salvarVinculo(alvo, cod)) fecharLeitor(); else voltarCamera();
+      if (outro) { Toast.fire({ icon: "info", title: "Este código já está neste produto" }); fecharLeitor(); return; }
+      const esc_ = await perguntarVinculo(alvo, cod); if (!esc_) { voltarCamera(); return; }
+      if (await salvarVinculo(alvo, cod, esc_.marca, esc_.substituir)) fecharLeitor(); else voltarCamera();
     }
 
     function cadastrarDoLeitor() {
@@ -2263,7 +2297,7 @@
         titulo: "Catálogo de Produtos",
         info: [["Produtos", produtosFiltrados.length], ...filtrosTexto([["Busca", val("prBusca")], ["Categoria", val("prCategoria")], ["Secretaria", val("prSecretaria")], ["Status", val("prAtivo")]])],
         secoes: [{ colunas: [{ t: "Código" }, { t: "Produto" }, { t: "Unidade" }, { t: "Categoria" }, { t: "Secretaria" }, { t: "Est. mín.", a: "right" }, { t: "% Alerta", a: "right" }, { t: "Ativo" }],
-          linhas: ordenarAZ(produtosFiltrados).map(p => [p.codigo, prodCat(p.produto, p.codigoBarras ? "EAN " + p.codigoBarras : ""), p.unidade, p.categoria, p.secretaria, num(p.estoqueMinimo), num(p.porcentagemAlerta) + "%", p.ativo]) }]
+          linhas: ordenarAZ(produtosFiltrados).map(p => [p.codigo, prodCat(p.produto, listaBarras(p.codigoBarras).map(b => b.codigo + (b.marca ? " (" + b.marca + ")" : "")).join(" · ")), p.unidade, p.categoria, p.secretaria, num(p.estoqueMinimo), num(p.porcentagemAlerta) + "%", p.ativo]) }]
       });
     }
 
